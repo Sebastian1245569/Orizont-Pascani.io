@@ -1,3 +1,6 @@
+const DEFAULT_DRIVE_FOLDER_URL =
+  "https://drive.google.com/drive/folders/1qbmQy5vzM8QKBAXR5CBt70HBJdZgxiXN?usp=sharing";
+
 const DEFAULT_DATA = {
   campaigns: [
     {
@@ -84,19 +87,22 @@ const DEFAULT_DATA = {
       id: "ph-1",
       title: "Atelierul de Psihologie (5 dec. 2026)",
       category: "ateliere",
-      src: "https://placehold.co/700x500/091a36/f5b700?text=Atelierul+de+Psihologie"
+      src: "https://placehold.co/700x500/091a36/f5b700?text=Atelierul+de+Psihologie",
+      driveUrl: ""
     },
     {
       id: "ph-2",
       title: "Tineri cu orizonturi largi — Comunitatea Pașcani",
       category: "comunitate",
-      src: "https://placehold.co/700x850/155eef/ffffff?text=Tineri+cu+Orizonturi+Largi"
+      src: "https://placehold.co/700x850/155eef/ffffff?text=Tineri+cu+Orizonturi+Largi",
+      driveUrl: ""
     },
     {
       id: "ph-3",
       title: "Festovleac 6 & Treasure Hunt / Caravana '25",
       category: "campanii",
-      src: "https://placehold.co/700x520/eaf2fc/091a36?text=Campanii+Orizont+Pascani"
+      src: "https://placehold.co/700x520/eaf2fc/091a36?text=Campanii+Orizont+Pascani",
+      driveUrl: ""
     }
   ],
   participants: [],
@@ -749,24 +755,51 @@ function renderGallery(filter = document.querySelector("#gallery-filters .active
   }
 
   container.innerHTML = currentLightboxList
-    .map(
-      (photo, idx) => `
-      <figure class="masonry-item" onclick="openLightbox(${idx})">
-        <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.title)}" loading="lazy" />
-        <figcaption class="masonry-caption">
-          <div class="card-meta-row">
-            <span class="tag">${escapeHtml(photo.category)}</span>
-            <button type="button" class="btn btn-danger btn-sm admin-only hidden" onclick="event.stopPropagation(); deletePhoto('${photo.id}')">
+    .map((photo) => {
+      const targetUrl =
+        photo.driveUrl && photo.driveUrl.trim()
+          ? photo.driveUrl.trim()
+          : DEFAULT_DRIVE_FOLDER_URL;
+
+      return `
+        <article class="masonry-item">
+          <a
+            class="masonry-link"
+            href="${escapeHtml(targetUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Deschide în Google Drive"
+          >
+            <img src="${escapeHtml(photo.src)}" alt="" loading="lazy" />
+          </a>
+          <div class="masonry-admin-bar">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editPhoto('${photo.id}')">
+              ✏️ Schimbă
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deletePhoto('${photo.id}')">
               🗑️ Șterge
             </button>
           </div>
-          <p style="margin: 0.4rem 0 0; font-weight: 700; font-size: 0.9rem;">${escapeHtml(photo.title)}</p>
-        </figcaption>
-      </figure>
-    `
-    )
+        </article>
+      `;
+    })
     .join("");
 }
+
+window.editPhoto = function (id) {
+  const photo = state.photos.find((p) => p.id === id);
+  if (!photo) return;
+  compressedImageBlob = null;
+  document.getElementById("photo-edit-id").value = photo.id;
+  document.getElementById("photo-title").value = photo.title || "";
+  document.getElementById("photo-category").value = photo.category || "ateliere";
+  document.getElementById("photo-drive-url").value = photo.driveUrl || "";
+  document.getElementById("photo-url").value = photo.src.startsWith("data:") ? "" : photo.src;
+  document.getElementById("photo-preview-img").src = photo.src;
+  document.getElementById("photo-preview-box").classList.remove("hidden");
+  document.getElementById("cancel-photo-edit").classList.remove("hidden");
+  document.getElementById("add-photo-form").scrollIntoView({ behavior: "smooth" });
+};
 
 window.openLightbox = function (index) {
   currentLightboxIndex = index;
@@ -1013,12 +1046,23 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast("Poză optimizată automat pentru web!");
   });
 
+  document.getElementById("cancel-photo-edit").addEventListener("click", () => {
+    document.getElementById("add-photo-form").reset();
+    document.getElementById("photo-edit-id").value = "";
+    document.getElementById("cancel-photo-edit").classList.add("hidden");
+    document.getElementById("photo-preview-box").classList.add("hidden");
+    compressedImageBlob = null;
+  });
+
   document.getElementById("add-photo-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const editId = document.getElementById("photo-edit-id").value;
+    const existing = editId ? state.photos.find((p) => p.id === editId) : null;
     const title = document.getElementById("photo-title").value.trim();
     const category = document.getElementById("photo-category").value;
+    const driveUrl = document.getElementById("photo-drive-url").value.trim();
     const urlInput = document.getElementById("photo-url").value.trim();
-    let finalSrc = urlInput;
+    let finalSrc = urlInput || (existing ? existing.src : "");
 
     if (compressedImageBlob) {
       if (useFirebase && storage) {
@@ -1035,17 +1079,28 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    state.photos.unshift({
-      id: "ph-" + Date.now(),
+    const photoObj = {
+      id: editId || "ph-" + Date.now(),
       title,
       category,
-      src: finalSrc
-    });
+      src: finalSrc,
+      driveUrl
+    };
+
+    if (editId && existing) {
+      state.photos = state.photos.map((p) => (p.id === editId ? photoObj : p));
+      showToast("Fotografia a fost actualizată!");
+    } else {
+      state.photos.unshift(photoObj);
+      showToast("Fotografia a fost adăugată în Biblioteca Foto!");
+    }
+
     await persistState();
     e.target.reset();
-    compressedImageBlob = null;
+    document.getElementById("photo-edit-id").value = "";
+    document.getElementById("cancel-photo-edit").classList.add("hidden");
     document.getElementById("photo-preview-box").classList.add("hidden");
-    showToast("Fotografia a fost adăugată în Biblioteca Foto!");
+    compressedImageBlob = null;
   });
 
   document.querySelectorAll("#campaign-filters .filter-btn").forEach((btn) => {
