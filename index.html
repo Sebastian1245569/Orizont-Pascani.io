@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#091a36" />
+  <title>Orizont Pașcani — Voluntariat, Ateliere & Comunitate pentru Copii și Tineri</title>
+  <meta name="description" content="Platforma oficială de voluntariat Orizont Pașcani. Descoperă atelierele, campaniile, orarul lunar, materialele și înscrie-te în comunitatea noastră!" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div id="top-announcement-bar" class="top-announcement hidden">
+    <div class="container top-announcement-inner">
+      <span class="announcement-pill">NOU</span>
+      <p id="top-announcement-text">Sâmbătă ne vedem la Atelierul de Psihologie! Locurile sunt limitate.</p>
+      <a href="#inscrieri" class="announcement-link">Înscrie-te &rarr;</a>
+    </div>
+  </div>
+
+  <div id="admin-status-bar" class="admin-banner">
+    <div class="container admin-banner-inner">
+      <span>🛡️ <strong>Mod Administrator Activ</strong> — Modificările se sincronizează în timp real.</span>
+      <div class="admin-banner-actions">
+        <button type="button" id="open-admin-panel-btn" class="btn btn-sm btn-primary">Panou Admin &amp; Module</button>
+        <button type="button" id="admin-logout-btn" class="btn btn-sm btn-danger">Deconectare</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-wrapper">
+      <a href="#acasa" class="brand-group" aria-label="Orizont Pașcani Acasă">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <circle cx="18" cy="18" r="16" fill="#155eef" stroke="#f5b700" stroke-width="2.5"/>
+            <path d="M7 22C11 16 25 16 29 22" stroke="#f5b700" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="18" cy="13" r="4" fill="#f5b700"/>
+          </svg>
+        </span>
+        <span class="brand-text">Orizont <span class="brand-accent">Pașcani</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigație principală">
+        <a href="#campanii">Campanii</a>
+        <a href="#ateliere">Ateliere</a>
+        <a href="#orar">Orar Lunar</a>
+        <a href="#resurse-proiecte">Materiale</a>
+        <a href="#inscrieri">Înscrieri</a>
+        <a href="#participanti">Participanți</a>
+        <a href="#contact">Contact</a>
+        <button type="button" id="open-gallery-nav-btn" class="btn-nav-gallery">
+          📸 Biblioteca Foto
+        </button>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" id="theme-toggle-btn" class="icon-btn" title="Schimbă tema Zi/Noapte" aria-label="Schimbă tema">
+          🌙
+        </button>
+        <button type="button" id="admin-login-trigger" class="admin-btn">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="acasa">
+    <section class="hero">
+      <div class="hero-decor" aria-hidden="true">
+        <svg class="float-shape shape-sun" viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="60" r="34" fill="#f5b700" opacity="0.22"/>
+          <circle cx="60" cy="60" r="20" fill="#f5b700" opacity="0.45"/>
+        </svg>
+        <svg class="float-shape shape-star" viewBox="0 0 60 60" width="54" height="54">
+          <path d="M30 4L36 22L54 30L36 38L30 56L24 38L6 30L24 22Z" fill="#f5b700" opacity="0.35"/>
+        </svg>
+        <svg class="float-shape shape-compass" viewBox="0 0 80 80" width="76" height="76">
+          <circle cx="40" cy="40" r="32" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 6" opacity="0.25" fill="none"/>
+          <polygon points="40,16 46,40 40,64 34,40" fill="#f5b700" opacity="0.4"/>
+        </svg>
+      </div>
+
+      <div class="container hero-grid">
+        <div class="hero-content reveal">
+          <span class="badge">✨ Voluntariat pentru Copii &amp; Tineri în Pașcani</span>
+          <h1>Descoperă lumea, leagă prietenii și schimbă comunitatea în bine!</h1>
+          <p class="hero-subtitle">
+            La <strong>Orizont Pașcani</strong> transformăm curiozitatea în aventură: ateliere creative, campanii caritabile, jocuri în echipă și proiecte în care fiecare copil contează.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#inscrieri" class="btn btn-primary btn-lg">🚀 Înscrie-te la un atelier</a>
+            <button type="button" id="open-gallery-hero-btn" class="btn btn-secondary btn-lg">
+              📸 Deschide Biblioteca Foto
+            </button>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <span>100+</span>
+              <small>Copii &amp; Voluntari</small>
+            </div>
+            <div class="stat-pill">
+              <strong class="stat-number" data-target="24">0</strong><span>+</span>
+              <small>Ateliere &amp; Campanii</small>
+            </div>
+            <div class="stat-pill">
+              <strong class="stat-number" data-target="100">0</strong><span>%</span>
+              <small>Energie &amp; Zâmbete</small>
+            </div>
+          </div>
+        </div>
+
+        <aside id="module-countdown" class="adventure-compass-card reveal">
+          <div class="compass-header">
+            <span class="compass-tag">🧭 Busola Următoarei Aventuri</span>
+            <span id="compass-spots-badge" class="spots-pill">Locuri disponibile</span>
+          </div>
+          <h2 id="compass-title">Atelierul de Psihologie — Episodul 1</h2>
+          <p id="compass-meta" class="compass-meta">📅 5 decembrie 2026 • 📍 Pașcani</p>
+
+          <div class="countdown-boxes" id="countdown-timer">
+            <div class="cd-box"><span id="cd-days">00</span><small>Zile</small></div>
+            <div class="cd-box"><span id="cd-hours">00</span><small>Ore</small></div>
+            <div class="cd-box"><span id="cd-mins">00</span><small>Min</small></div>
+          </div>
+
+          <div class="compass-actions">
+            <button type="button" id="compass-join-btn" class="btn btn-primary btn-full">Vreau și eu să particip!</button>
+            <button type="button" id="compass-ics-btn" class="btn btn-ghost btn-sm">📅 Salvează în calendarul meu</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="campanii" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Implicare în Comunitate</span>
+            <h2>Campanii Orizont Pașcani</h2>
+          </div>
+          <div class="filter-group" id="campaign-filters">
+            <button type="button" class="filter-btn active" data-camp-filter="toate">Toate</button>
+            <button type="button" class="filter-btn" data-camp-filter="active">Active / Viitoare</button>
+            <button type="button" class="filter-btn" data-camp-filter="arhiva">Arhivă &amp; Amintiri</button>
+          </div>
+        </div>
+
+        <div id="campaigns-list" class="cards-grid"></div>
+
+        <div class="admin-box">
+          <strong>➕ Adaugă sau Editează Campanie</strong>
+          <form id="add-campaign-form" class="admin-grid-form" style="margin-top:0.75rem;">
+            <input type="hidden" id="campaign-edit-id" />
+            <div>
+              <label for="campaign-title">Titlu campanie *</label>
+              <input id="campaign-title" type="text" required placeholder="Ex: Caravana '25 & Inițiative Civice" />
+            </div>
+            <div>
+              <label for="campaign-status">Etichetă / Status *</label>
+              <input id="campaign-status" type="text" required placeholder="Ex: Activă / Înscrieri deschise" />
+            </div>
+            <div>
+              <label for="campaign-type">Categorie *</label>
+              <select id="campaign-type">
+                <option value="active">Activă / Viitoare</option>
+                <option value="arhiva">Arhivă &amp; Amintiri</option>
+              </select>
+            </div>
+            <div>
+              <label for="campaign-capacity">Nr. maxim locuri (0 = nelimitat)</label>
+              <input id="campaign-capacity" type="number" min="0" value="30" />
+            </div>
+            <div>
+              <label for="campaign-age">Grupa de vârstă</label>
+              <input id="campaign-age" type="text" placeholder="Ex: 8 - 18 ani" value="Toate vârstele" />
+            </div>
+            <div>
+              <label for="campaign-desc">Descriere *</label>
+              <input id="campaign-desc" type="text" required placeholder="Scurtă descriere..." />
+            </div>
+            <div class="admin-form-btns">
+              <button type="submit" class="btn btn-blue btn-sm">Salvează campania</button>
+              <button type="button" id="cancel-campaign-edit" class="btn btn-secondary btn-sm hidden">Anulează</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="ateliere" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Învățăm prin Joacă</span>
+            <h2>Ateliere Interactive</h2>
+          </div>
+          <div class="search-inline">
+            <input type="search" id="activity-search" placeholder="🔍 Caută un atelier..." aria-label="Caută atelier" />
+          </div>
+        </div>
+
+        <div id="workshops-list" class="cards-grid"></div>
+
+        <div class="admin-box">
+          <strong>➕ Adaugă sau Editează Atelier</strong>
+          <form id="add-workshop-form" class="admin-grid-form" style="margin-top:0.75rem;">
+            <input type="hidden" id="workshop-edit-id" />
+            <div>
+              <label for="workshop-title">Nume atelier *</label>
+              <input id="workshop-title" type="text" required placeholder="Ex: Atelierul de Psihologie" />
+            </div>
+            <div>
+              <label for="workshop-schedule">Data / Program *</label>
+              <input id="workshop-schedule" type="text" required placeholder="Ex: 5 decembrie 2026, ora 14:00" />
+            </div>
+            <div>
+              <label for="workshop-location">Locație exactă *</label>
+              <input id="workshop-location" type="text" required placeholder="Ex: Centrul Comunitar Pașcani" value="Pașcani" />
+            </div>
+            <div>
+              <label for="workshop-age">Grupa de vârstă</label>
+              <input id="workshop-age" type="text" placeholder="Ex: 10 - 16 ani" value="7 - 18 ani" />
+            </div>
+            <div>
+              <label for="workshop-capacity">Locuri disponibile *</label>
+              <input id="workshop-capacity" type="number" min="1" value="20" required />
+            </div>
+            <div>
+              <label for="workshop-bring">Ce să aducă participanții</label>
+              <input id="workshop-bring" type="text" placeholder="Ex: Doar voie bună și apă" value="Doar voie bună și curiozitate" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label for="workshop-desc">Descriere *</label>
+              <input id="workshop-desc" type="text" required placeholder="Detalii despre activitățile din atelier..." />
+            </div>
+            <div class="admin-form-btns">
+              <button type="submit" class="btn btn-blue btn-sm">Salvează atelierul</button>
+              <button type="button" id="cancel-workshop-edit" class="btn btn-secondary btn-sm hidden">Anulează</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="orar" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Planificator Comunitar</span>
+            <h2>Orar Lunar al Întâlnirilor</h2>
+          </div>
+          <div class="calendar-nav">
+            <button type="button" id="cal-prev-btn" class="btn btn-secondary btn-sm">&larr; Luna anterioară</button>
+            <strong id="cal-month-label" class="cal-month-title">Decembrie 2026</strong>
+            <button type="button" id="cal-next-btn" class="btn btn-secondary btn-sm">Luna următoare &rarr;</button>
+          </div>
+        </div>
+
+        <div class="calendar-layout reveal">
+          <div class="calendar-card">
+            <div class="calendar-weekdays">
+              <span>Lun</span><span>Mar</span><span>Mie</span><span>Joi</span><span>Vin</span><span>Sâm</span><span>Dum</span>
+            </div>
+            <div id="calendar-days-grid" class="calendar-days"></div>
+            <div class="calendar-legend">
+              <span><i class="dot dot-atelier"></i> Atelier</span>
+              <span><i class="dot dot-campanie"></i> Campanie</span>
+              <span><i class="dot dot-intalnire"></i> Întâlnire Voluntari</span>
+            </div>
+          </div>
+
+          <div id="calendar-day-details" class="calendar-details-card">
+            <span class="tag">Detalii Zi</span>
+            <h3 id="selected-date-heading">Selectează o zi din calendar</h3>
+            <div id="selected-date-events" class="selected-events-list">
+              <p class="muted">Apasă pe orice zi marcată cu bulină colorată pentru a vedea ora, locația și pentru a te înscrie rapid.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-box">
+          <strong>📅 Adaugă Întâlnire în Orarul Lunar</strong>
+          <form id="add-event-form" class="admin-grid-form" style="margin-top:0.75rem;">
+            <div>
+              <label for="event-date">Data întâlnirii *</label>
+              <input id="event-date" type="date" required />
+            </div>
+            <div>
+              <label for="event-time">Interval orar *</label>
+              <input id="event-time" type="text" required placeholder="Ex: 14:00 - 16:00" />
+            </div>
+            <div>
+              <label for="event-title">Titlu eveniment *</label>
+              <input id="event-title" type="text" required placeholder="Ex: Întâlnire pregătire Caravana" />
+            </div>
+            <div>
+              <label for="event-category">Tip eveniment *</label>
+              <select id="event-category">
+                <option value="atelier">Atelier</option>
+                <option value="campanie">Campanie</option>
+                <option value="intalnire">Întâlnire Voluntari</option>
+              </select>
+            </div>
+            <div>
+              <label for="event-location">Locație Pașcani *</label>
+              <input id="event-location" type="text" required value="Pașcani, Centru" />
+            </div>
+            <div>
+              <label for="event-notes">Ce să aducă participanții</label>
+              <input id="event-notes" type="text" placeholder="Ex: Caiet, pix, zâmbet" />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-blue btn-sm">Adaugă în calendar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECȚIUNEA MATERIALE & PROIECTE (CANVA, GOOGLE DOCS, POWERPOINT, WORD) -->
+    <section id="resurse-proiecte" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-kicker">Documentație &amp; Prezentări</span>
+            <h2>Materiale &amp; Proiecte (Canva, Google Docs, PowerPoint, Word)</h2>
+          </div>
+          <div class="filter-group" id="resource-filters">
+            <button type="button" class="filter-btn active" data-res-filter="toate">Toate</button>
+            <button type="button" class="filter-btn" data-res-filter="Canva">Canva</button>
+            <button type="button" class="filter-btn" data-res-filter="Google Docs">Google Docs</button>
+            <button type="button" class="filter-btn" data-res-filter="PowerPoint">PowerPoint</button>
+            <button type="button" class="filter-btn" data-res-filter="Word">Word</button>
+          </div>
+        </div>
+
+        <div id="resources-list" class="cards-grid"></div>
+
+        <div id="resource-viewer-box" class="card hidden" style="margin-top: 1.25rem;">
+          <div class="card-body">
+            <div class="card-meta-row">
+              <strong id="resource-viewer-title">Previzualizare Material</strong>
+              <button type="button" id="close-resource-viewer" class="btn btn-danger btn-sm">✕ Închide</button>
+            </div>
+            <iframe id="resource-viewer-frame" src="" style="width:100%; height:440px; border:1px solid var(--border); border-radius:12px;" loading="lazy"></iframe>
+          </div>
+        </div>
+
+        <div class="admin-box">
+          <strong>➕ Adaugă Material (Canva / Google Docs / PowerPoint / Word)</strong>
+          <form id="add-resource-form" class="admin-grid-form" style="margin-top:0.75rem;">
+            <div>
+              <label for="res-title">Titlu material *</label>
+              <input id="res-title" type="text" required placeholder="Ex: Prezentare Caravana '25" />
+            </div>
+            <div>
+              <label for="res-type">Tip proiect *</label>
+              <select id="res-type">
+                <option value="Canva">Canva</option>
+                <option value="Google Docs">Google Docs</option>
+                <option value="PowerPoint">PowerPoint</option>
+                <option value="Word">Word</option>
+              </select>
+            </div>
+            <div>
+              <label for="res-link">Link (Canva / Google Docs / Drive)</label>
+              <input id="res-link" type="url" placeholder="https://..." />
+            </div>
+            <div>
+              <label for="res-file">Sau fișier local (.pptx, .docx, .pdf)</label>
+              <input id="res-file" type="file" accept=".ppt,.pptx,.doc,.docx,.pdf" />
+            </div>
+            <div>
+              <label for="res-desc">Scurtă descriere *</label>
+              <input id="res-desc" type="text" required placeholder="Despre ce este acest material..." />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-blue btn-sm">Salvează materialul</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="inscrieri" class="section">
+      <div class="container form-layout">
+        <div class="reveal">
+          <span class="section-kicker">Hai în Echipă</span>
+          <h2>Înscrieri Voluntari &amp; Participanți</h2>
+          <p class="muted">
+            Alege atelierul sau campania la care vrei să participi. După trimitere vei primi instant <strong>Ecusonul Digital de Voluntar</strong> și un cod unic de confirmare.
+          </p>
+
+          <div class="info-callout">
+            <strong>💡 Cum funcționează locurile?</strong>
+            <p>Dacă un atelier atinge numărul maxim de participanți, te poți înscrie automat pe <strong>Lista de Așteptare</strong>. Dacă cineva își anulează locul, primul copil din listă intră automat!</p>
+          </div>
+
+          <div class="utility-box">
+            <h4>🔄 Ai deja o înscriere?</h4>
+            <p class="muted">Introdu codul tău unic (primit pe ecuson) pentru a verifica statusul, a descărca diploma (după prezență) sau a elibera locul.</p>
+            <div class="inline-lookup">
+              <input type="text" id="lookup-code" placeholder="Cod (ex: ORZ-482)" maxlength="10" />
+              <button type="button" id="lookup-btn" class="btn btn-secondary btn-sm">Verifică</button>
+            </div>
+            <div id="lookup-result" class="lookup-result hidden"></div>
+          </div>
+        </div>
+
+        <form id="registration-form" class="card form-card reveal">
+          <h3>Formular de Înscriere</h3>
+
+          <label for="participant-name">Nume și prenume copil / tânăr *</label>
+          <input id="participant-name" type="text" required placeholder="Ex: Elena Ionescu" autocomplete="name" />
+
+          <div class="form-row-2">
+            <div>
+              <label for="participant-age">Vârsta (ani) *</label>
+              <input id="participant-age" type="number" inputmode="numeric" min="5" max="99" required placeholder="Ex: 12" />
+            </div>
+            <div>
+              <label for="participant-phone">Telefon (părinte / tânăr) *</label>
+              <input id="participant-phone" type="tel" inputmode="tel" required placeholder="07xx xxx xxx" />
+            </div>
+          </div>
+
+          <label for="participant-email">Email de contact *</label>
+          <input id="participant-email" type="email" required placeholder="parinte@exemplu.ro" autocomplete="email" />
+
+          <label for="participant-activity">Alege Atelierul sau Campania *</label>
+          <select id="participant-activity" required></select>
+
+          <button type="submit" class="btn btn-primary btn-lg">✨ Confirmă Înscrierea</button>
+          <p id="form-status" class="form-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="participanti" class="section section-alt">
+      <div class="container reveal">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Comunitatea Noastră</span>
+            <h2>Participanți Înscriși</h2>
+          </div>
+          <div class="participants-controls">
+            <select id="filter-participants-activity" aria-label="Filtrează participanții după activitate">
+              <option value="toate">Toate activitățile</option>
+            </select>
+            <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm admin-only hidden">
+              📥 Export Excel / CSV
+            </button>
+          </div>
+        </div>
+
+        <p class="muted" style="margin-bottom: 0.75rem;">
+          🔒 Pentru siguranța copiilor, public sunt afișate doar prenumele și inițiala numelui. Datele de contact sunt vizibile doar coordonatorilor.
+        </p>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Participant</th>
+                <th>Vârstă</th>
+                <th>Atelier / Campanie</th>
+                <th>Status</th>
+                <th>Data</th>
+                <th class="admin-only hidden">Contact &amp; Acțiuni Admin</th>
+              </tr>
+            </thead>
+            <tbody id="participants-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="module-ideas" class="section">
+      <div class="container ideas-grid reveal">
+        <div>
+          <span class="section-kicker">Vocea Ta Contează</span>
+          <h2>💡 Cutia de Idei a Copiilor</h2>
+          <p class="muted">
+            Ce atelier ți-ar plăcea să organizăm data viitoare în Pașcani? Pictură, robotică, vânătoare de comori, teatru sau ecologie? Scrie-ne ideea ta și o putem transforma în realitate!
+          </p>
+        </div>
+
+        <form id="idea-box-form" class="card form-card">
+          <div class="form-row-2">
+            <div>
+              <label for="idea-author">Prenumele tău *</label>
+              <input id="idea-author" type="text" required placeholder="Ex: Andrei, 11 ani" />
+            </div>
+            <div>
+              <label for="idea-category">Tip activitate</label>
+              <select id="idea-category">
+                <option value="Atelier creativ">🎨 Atelier creativ</option>
+                <option value="Joc & Aventură">🧭 Joc &amp; Aventură</option>
+                <option value="Campanie caritabilă">❤️ Campanie caritabilă</option>
+                <option value="Altă idee">✨ Altă idee</option>
+              </select>
+            </div>
+          </div>
+          <label for="idea-text">Ideea ta de activitate *</label>
+          <textarea id="idea-text" rows="2" required placeholder="Mi-ar plăcea să facem un atelier de..."></textarea>
+          <button type="submit" class="btn btn-blue">Trimite ideea în cutie</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="module-faq" class="section section-alt">
+      <div class="container reveal">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Informații Utile</span>
+            <h2>Pentru Părinți — Întrebări Frecvente</h2>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <details class="faq-item" open>
+            <summary>Este gratuită participarea la atelierele Orizont Pașcani?</summary>
+            <p>Da! Activitățile noastre de voluntariat și atelierele educative sunt concepute pentru a fi accesibile tuturor copiilor și tinerilor din Pașcani.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Cine coordonează copiii în timpul întâlnirilor?</summary>
+            <p>Fiecare atelier și campanie este coordonată de echipa Orizont Pașcani alături de voluntari instruiți și invitați speciali (psihologi, educatori, mentori locali).</p>
+          </details>
+          <details class="faq-item">
+            <summary>Ce trebuie să aducă copilul la un atelier?</summary>
+            <p>Toate materialele de lucru sunt asigurate de noi, dacă nu este specificat altfel în fișa atelierului sau în Orarul Lunar. Recomandăm doar o sticlă cu apă și multă energie!</p>
+          </details>
+          <details class="faq-item">
+            <summary>Cum sunt protejate datele personale ale copiilor?</summary>
+            <p>Numărul de telefon și adresa de email sunt folosite strict pentru comunicarea detaliilor organizatorice și nu sunt niciodată afișate public pe site.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="module-partners" class="section">
+      <div class="container reveal">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Împreună pentru Pașcani</span>
+            <h2>Echipa &amp; Parteneri Comunitari</h2>
+          </div>
+        </div>
+        <div class="partners-grid" id="partners-list">
+          <div class="partner-card">
+            <span class="partner-icon">🌟</span>
+            <h3>Coordonatori Orizont</h3>
+            <p class="muted">Tineri voluntari dedicați educației non-formale și spiritului civic în Pașcani.</p>
+          </div>
+          <div class="partner-card">
+            <span class="partner-icon">🏫</span>
+            <h3>Școli &amp; Licee din Pașcani</h3>
+            <p class="muted">Colaborări deschise cu elevii și profesorii pentru proiecte comunitare.</p>
+          </div>
+          <div class="partner-card">
+            <span class="partner-icon">🤝</span>
+            <h3>Comunitatea Locală</h3>
+            <p class="muted">Părinți, mentori și susținători care fac posibile campaniile noastre.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section section-alt">
+      <div class="container contact-grid reveal">
+        <div class="card">
+          <div class="card-body">
+            <span class="section-kicker">Unde ne găsești</span>
+            <h2>Locație în Pașcani</h2>
+            <p id="contact-address-text" class="muted">Pașcani, județul Iași, România</p>
+
+            <div class="map-actions">
+              <a id="google-maps-link" href="https://www.google.com/maps/search/?api=1&query=Pascani+Iasi+Romania" target="_blank" rel="noopener" class="btn btn-blue btn-sm">
+                📍 Deschide în Google Maps
+              </a>
+              <button type="button" id="copy-address-btn" class="btn btn-secondary btn-sm">📋 Copiază adresa</button>
+            </div>
+
+            <div class="map-embed" style="margin-top: 0.85rem;">
+              <iframe
+                title="Hartă Google Maps Pașcani"
+                src="https://maps.google.com/maps?q=Pascani%2C%20Iasi%2C%20Romania&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <span class="section-kicker">Rămânem conectați</span>
+            <h2>Contact &amp; Rețele Sociale</h2>
+            <p class="muted">Urmărește-ne pentru anunțuri, fotografii de la ateliere și noi campanii!</p>
+
+            <ul class="contact-list" id="contact-list-view"></ul>
+
+            <div class="admin-box">
+              <strong>✏️ Editează Datele de Contact &amp; Locație</strong>
+              <form id="edit-contact-form" class="admin-grid-form" style="margin-top:0.65rem;">
+                <div>
+                  <label for="cfg-email">Email contact</label>
+                  <input id="cfg-email" type="email" />
+                </div>
+                <div>
+                  <label for="cfg-phone">Telefon contact</label>
+                  <input id="cfg-phone" type="text" />
+                </div>
+                <div>
+                  <label for="cfg-ig">Link Instagram</label>
+                  <input id="cfg-ig" type="url" />
+                </div>
+                <div>
+                  <label for="cfg-fb">Link Facebook</label>
+                  <input id="cfg-fb" type="url" />
+                </div>
+                <div>
+                  <label for="cfg-tt">Link TikTok</label>
+                  <input id="cfg-tt" type="url" />
+                </div>
+                <div>
+                  <label for="cfg-address">Adresă / Punct întâlnire</label>
+                  <input id="cfg-address" type="text" />
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-blue btn-sm">Salvează contactul</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Orizont Pașcani</strong> &copy; <span id="year"></span> — Comunitate de voluntariat pentru copii și tineri.
+      </div>
+      <div class="footer-links">
+        <button type="button" id="open-gallery-footer-btn" class="link-btn">Biblioteca Foto</button>
+        <a href="#orar">Orar Lunar</a>
+        <a href="#resurse-proiecte">Materiale</a>
+        <a href="#inscrieri">Înscrieri</a>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="mobile-bottom-bar" aria-label="Navigare mobil">
+    <a href="#ateliere" class="mob-item">
+      <span>🎨</span>
+      <small>Ateliere</small>
+    </a>
+    <a href="#orar" class="mob-item">
+      <span>📅</span>
+      <small>Orar</small>
+    </a>
+    <a href="#inscrieri" class="mob-item mob-item-highlight">
+      <span>🚀</span>
+      <small>Înscrie-te</small>
+    </a>
+    <button type="button" id="open-gallery-mobile-btn" class="mob-item">
+      <span>📸</span>
+      <small>Galerie</small>
+    </button>
+  </nav>
+
+  <!-- MODAL BIBLIOTECA FOTO -->
+  <div id="gallery-modal" class="fullscreen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
+    <div class="fullscreen-modal-header">
+      <div class="container gallery-top-bar">
+        <div>
+          <span class="badge">Amintiri Orizont Pașcani</span>
+          <h2 id="gallery-modal-title">📸 Biblioteca Foto</h2>
+        </div>
+
+        <div class="filter-group" id="gallery-filters">
+          <button type="button" class="filter-btn active" data-filter="toate">Toate</button>
+          <button type="button" class="filter-btn" data-filter="ateliere">Ateliere</button>
+          <button type="button" class="filter-btn" data-filter="campanii">Campanii</button>
+          <button type="button" class="filter-btn" data-filter="comunitate">Comunitate</button>
+        </div>
+
+        <button type="button" id="close-gallery-btn" class="btn btn-danger btn-sm">✕ Închide Galeria</button>
+      </div>
+    </div>
+
+    <div class="container fullscreen-modal-body">
+      <div class="admin-box" style="margin-bottom: 1.25rem;">
+        <strong>📤 Adaugă Fotografie Nouă (Compresie Automată Web)</strong>
+        <p class="muted" style="margin: 0.25rem 0 0.75rem;">
+          Pozele făcute cu telefonul sunt optimizate automat în browser înainte de încărcare pentru viteză maximă!
+        </p>
+        <form id="add-photo-form" class="admin-grid-form">
+          <div>
+            <label for="photo-title">Titlu / Descriere poză *</label>
+            <input id="photo-title" type="text" required placeholder="Ex: Atelierul de Psihologie - Episodul 1" />
+          </div>
+          <div>
+            <label for="photo-category">Categorie *</label>
+            <select id="photo-category">
+              <option value="ateliere">Ateliere</option>
+              <option value="campanii">Campanii</option>
+              <option value="comunitate">Comunitate</option>
+            </select>
+          </div>
+          <div>
+            <label for="photo-file">Alege poză din telefon / PC</label>
+            <input id="photo-file" type="file" accept="image/*" />
+          </div>
+          <div>
+            <label for="photo-url">Sau inserează link poză (URL)</label>
+            <input id="photo-url" type="url" placeholder="https://..." />
+          </div>
+          <div id="photo-preview-box" class="photo-preview hidden">
+            <img id="photo-preview-img" src="" alt="Previzualizare" />
+          </div>
+          <div>
+            <button type="submit" id="upload-photo-submit" class="btn btn-primary btn-sm">Publică în Galerie</button>
+          </div>
+        </form>
+      </div>
+
+      <section id="drive-gallery" class="drive-gallery" aria-labelledby="drive-gallery-title">
+        <div class="drive-gallery-header">
+          <div>
+            <h3 id="drive-gallery-title">Fotografii din Google Drive</h3>
+            <p class="muted">Pozele noi apar aici automat după ce sunt adăugate în folderul public.</p>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="https://drive.google.com/drive/folders/1qbmQy5vzM8QKBAXR5CBt70HBJdZgxiXN?usp=sharing" target="_blank" rel="noopener noreferrer">Deschide folderul în Drive</a>
+        </div>
+        <iframe id="drive-gallery-frame" class="drive-gallery-frame" title="Pozele din folderul public Google Drive" data-src="https://drive.google.com/embeddedfolderview?id=1qbmQy5vzM8QKBAXR5CBt70HBJdZgxiXN#grid"></iframe>
+        <p class="drive-gallery-note muted">Dacă imaginile nu se afișează aici, deschide folderul direct în Drive.</p>
+      </section>
+
+      <div id="photo-gallery" class="masonry-gallery"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox-modal" class="lightbox hidden" role="dialog" aria-modal="true">
+    <button type="button" id="lb-close" class="lb-close" aria-label="Închide">&times;</button>
+    <button type="button" id="lb-prev" class="lb-nav lb-prev" aria-label="Poza anterioară">&#10094;</button>
+    <div class="lb-content">
+      <img id="lb-img" src="" alt="" />
+      <div class="lb-caption">
+        <span id="lb-category" class="tag"></span>
+        <p id="lb-title"></p>
+      </div>
+    </div>
+    <button type="button" id="lb-next" class="lb-nav lb-next" aria-label="Poza următoare">&#10095;</button>
+  </div>
+
+  <!-- ECUSON DIGITAL VOLUNTAR -->
+  <div id="badge-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card badge-modal-card">
+      <button type="button" id="close-badge-modal" class="modal-close">&times;</button>
+
+      <div id="volunteer-badge-view" class="digital-badge">
+        <div class="badge-top">
+          <span>ORIZONT PAȘCANI</span>
+          <strong id="badge-status-pill">VOLUNTAR ÎNSCRIS</strong>
+        </div>
+        <div class="badge-avatar">🌟</div>
+        <h3 id="badge-volunteer-name">Elena Ionescu</h3>
+        <p id="badge-activity-name" class="badge-activity">Atelierul de Psihologie</p>
+        <div class="badge-code-box">
+          <small>Codul tău unic (păstrează-l):</small>
+          <strong id="badge-unique-code">ORZ-104</strong>
+        </div>
+        <p class="badge-footer-note">Fă o captură de ecran (screenshot) acestui ecuson și arată-l la intrare!</p>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" id="download-diploma-btn" class="btn btn-primary hidden">
+          🎓 Descarcă Diploma Oficială
+        </button>
+        <button type="button" id="close-badge-btn-2" class="btn btn-secondary">Am înțeles!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN ADMINISTRATOR -->
+  <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" id="close-login-modal" class="modal-close">&times;</button>
+      <span class="badge">Acces Coordonatori</span>
+      <h3 style="margin-top: 0.5rem;">Autentificare Administrator</h3>
+      <p class="muted" id="auth-mode-hint">Introdu emailul și parola contului de administrator Orizont Pașcani.</p>
+
+      <form id="admin-login-form" class="form-card" style="padding: 0; box-shadow: none; border: none;">
+        <label for="admin-email">Email Administrator *</label>
+        <input id="admin-email" type="email" required placeholder="admin@orizontpascani.ro" />
+
+        <label for="admin-password">Parolă *</label>
+        <input id="admin-password" type="password" required placeholder="••••••••" />
+
+        <button type="submit" class="btn btn-primary">Intră în Panoul Admin</button>
+        <p id="login-error-msg" class="form-status" style="color: #dc2626;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANOU CENTRAL ADMINISTRATOR -->
+  <div id="admin-hub-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+      <button type="button" id="close-admin-hub" class="modal-close">&times;</button>
+      <span class="badge">Control Total</span>
+      <h3 style="margin: 0.4rem 0 1rem;">🛡️ Panou Central Administrator</h3>
+
+      <div class="admin-hub-grid">
+        <div class="hub-box">
+          <h4>⚙️ Module Opționale (ON / OFF)</h4>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-banner" />
+            <span>Banner anunț rapid sus</span>
+          </label>
+          <input type="text" id="banner-text-input" placeholder="Text banner anunț..." style="margin-bottom: 0.6rem;" />
+
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-countdown" checked />
+            <span>Busola „Următoarea Aventură”</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-ideas" checked />
+            <span>Cutia de Idei a Copiilor</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-faq" checked />
+            <span>Secțiune Pentru Părinți (FAQ)</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="toggle-partners" checked />
+            <span>Secțiune Echipă &amp; Parteneri</span>
+          </label>
+          <button type="button" id="save-modules-btn" class="btn btn-blue btn-sm" style="margin-top: 0.5rem;">
+            Salvează setările modulelor
+          </button>
+        </div>
+
+        <div class="hub-box">
+          <h4>💡 Idei primite de la copii (<span id="ideas-count">0</span>)</h4>
+          <div id="admin-ideas-list" class="ideas-admin-list"></div>
+
+          <hr style="border: 0; border-top: 1px solid var(--border); margin: 1rem 0;" />
+
+          <h4>💾 Siguranță Date (Backup &amp; Restaurare)</h4>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" id="backup-json-btn" class="btn btn-primary btn-sm">
+              ⬇️ Descarcă Backup (.JSON)
+            </button>
+            <label class="btn btn-secondary btn-sm" style="cursor: pointer; margin: 0;">
+              ⬆️ Restaurează Backup
+              <input type="file" id="restore-json-input" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+  <script src="./firebase-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
