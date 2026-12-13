@@ -19,4 +19,4 @@ Pentru a adăuga poze în secțiunea Drive, încarcă-le în folder din Google D
 
 ## Administrator și date
 
-Arhiva nu conține parole sau chei private. Pentru panoul demonstrativ local, poți alege o parolă de test la `ORIZONT_DEMO_ADMIN_PASSWORD` în `firebase-config.js`; aceasta rulează exclusiv în browser și nu oferă autentificare reală. Nu folosi o parolă reală sau reutilizată acolo. Configurarea Firebase rămâne opțională și nu este necesară pentru vizualizarea folderului public Drive.
+Arhiva nu conține parole sau chei private. Pentru panoul demonstrativ local, poți alege o parolă de test la `ORIZONT_DEMO_ADMIN_PASSWORD` în `firebase-config.js`; aceasta rulează exclusiv în browser și nu oferă autentificare reală. Nu folosi o parolă reală sau reutilizată acolo. Configurarea Firebase rămâne opțională și nu este necesară pentru vizualizarea folderului public Drive. .
