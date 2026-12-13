@@ -703,14 +703,15 @@
 
     <div class="container fullscreen-modal-body">
       <div class="admin-box" style="margin-bottom: 1.25rem;">
-        <strong>📤 Adaugă Fotografie Nouă (Compresie Automată Web)</strong>
+        <strong>📤 Adaugă sau Schimbă Fotografie (Compresie Automată Web)</strong>
         <p class="muted" style="margin: 0.25rem 0 0.75rem;">
-          Pozele făcute cu telefonul sunt optimizate automat în browser înainte de încărcare pentru viteză maximă!
+          Pozele sunt afișate fără nume sub ele, iar la click trimit direct în Google Drive!
         </p>
         <form id="add-photo-form" class="admin-grid-form">
+          <input type="hidden" id="photo-edit-id" />
           <div>
-            <label for="photo-title">Titlu / Descriere poză *</label>
-            <input id="photo-title" type="text" required placeholder="Ex: Atelierul de Psihologie - Episodul 1" />
+            <label for="photo-title">Titlu intern (opțional, nu apare sub poză)</label>
+            <input id="photo-title" type="text" placeholder="Ex: Atelierul de Psihologie" />
           </div>
           <div>
             <label for="photo-category">Categorie *</label>
@@ -719,6 +720,10 @@
               <option value="campanii">Campanii</option>
               <option value="comunitate">Comunitate</option>
             </select>
+          </div>
+          <div>
+            <label for="photo-drive-url">Link Google Drive (opțional, la click)</label>
+            <input id="photo-drive-url" type="url" placeholder="https://drive.google.com/..." />
           </div>
           <div>
             <label for="photo-file">Alege poză din telefon / PC</label>
@@ -731,8 +736,9 @@
           <div id="photo-preview-box" class="photo-preview hidden">
             <img id="photo-preview-img" src="" alt="Previzualizare" />
           </div>
-          <div>
-            <button type="submit" id="upload-photo-submit" class="btn btn-primary btn-sm">Publică în Galerie</button>
+          <div class="admin-form-btns">
+            <button type="submit" id="upload-photo-submit" class="btn btn-primary btn-sm">Salvează în Galerie</button>
+            <button type="button" id="cancel-photo-edit" class="btn btn-secondary btn-sm hidden">Anulează</button>
           </div>
         </form>
       </div>
