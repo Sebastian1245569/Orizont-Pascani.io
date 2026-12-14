@@ -1,1456 +1,2240 @@
-const DEFAULT_DRIVE_FOLDER_URL =
-  "https://drive.google.com/drive/folders/1qbmQy5vzM8QKBAXR5CBt70HBJdZgxiXN?usp=sharing";
+(() => {
+  "use strict";
 
-const DEFAULT_DATA = {
-  campaigns: [
-    {
-      id: "camp-caravana",
-      title: "Caravana '25 & Inițiative Civice",
-      status: "Arhivă / Activități",
-      type: "arhiva",
-      capacity: 0,
-      ageGroup: "Toate vârstele",
-      description: "Acțiuni comunitare și proiecte prin care tinerii din Pașcani transformă ideile în implicare reală."
-    },
-    {
-      id: "camp-festovleac-treasure",
-      title: "Festovleac 6 & Treasure Hunt",
-      status: "Evenimente comunitare",
-      type: "active",
-      capacity: 40,
-      ageGroup: "7 - 18 ani",
-      description: "Activități recreative, vânătoare de comori, lucru în echipă și spirit de comunitate alături de voluntari."
-    },
-    {
-      id: "camp-8-martie",
-      title: "Campanie de 8 Martie",
-      status: "Inițiativă locală",
-      type: "arhiva",
-      capacity: 0,
-      ageGroup: "Toate vârstele",
-      description: "Moment dedicat comunității și implicării tinerilor prin activități tematice și zâmbete dăruite."
-    }
-  ],
-  workshops: [
-    {
-      id: "atel-psihologie",
-      title: "Atelierul de Psihologie — Episodul 1 (Partea 1)",
-      schedule: "5 decembrie 2026, ora 14:00",
-      location: "Pașcani",
-      ageGroup: "10 - 18 ani",
-      capacity: 25,
-      bring: "Doar curiozitate și voie bună",
-      description: "Întâlnire tematică de autocunoaștere, gestionarea emoțiilor și dialog deschis pentru tineri."
-    },
-    {
-      id: "atel-tematice",
-      title: "Ateliere Tematice & Educative",
-      schedule: "Conform anunțurilor @orizontpascani",
-      location: "Pașcani",
-      ageGroup: "7 - 16 ani",
-      capacity: 20,
-      bring: "Sticlă cu apă și zâmbet",
-      description: "Sesiuni practice, jocuri creative și ateliere interactive pentru copii și tineri."
-    }
-  ],
-  events: [
-    {
-      id: "ev-1",
-      date: "2026-12-05",
-      time: "14:00 - 16:00",
-      title: "Atelierul de Psihologie — Episodul 1",
-      category: "atelier",
-      location: "Pașcani, Centru",
-      notes: "Curiozitate și voie bună"
-    },
-    {
-      id: "ev-2",
-      date: "2026-12-12",
-      time: "11:00 - 13:30",
-      title: "Întâlnire Voluntari & Planificare",
-      category: "intalnire",
-      location: "Pașcani",
-      notes: "Agendă și idei noi"
-    },
-    {
-      id: "ev-3",
-      date: "2026-12-19",
-      time: "12:00 - 15:00",
-      title: "Campanie Comunitară de Iarnă",
-      category: "campanie",
-      location: "Pașcani",
-      notes: "Îmbrăcăminte călduroasă"
-    }
-  ],
-  photos: [
-    {
-      id: "ph-1",
-      title: "Atelierul de Psihologie (5 dec. 2026)",
-      category: "ateliere",
-      src: "https://placehold.co/700x500/091a36/f5b700?text=Atelierul+de+Psihologie",
-      driveUrl: ""
-    },
-    {
-      id: "ph-2",
-      title: "Tineri cu orizonturi largi — Comunitatea Pașcani",
-      category: "comunitate",
-      src: "https://placehold.co/700x850/155eef/ffffff?text=Tineri+cu+Orizonturi+Largi",
-      driveUrl: ""
-    },
-    {
-      id: "ph-3",
-      title: "Festovleac 6 & Treasure Hunt / Caravana '25",
-      category: "campanii",
-      src: "https://placehold.co/700x520/eaf2fc/091a36?text=Campanii+Orizont+Pascani",
-      driveUrl: ""
-    }
-  ],
-  participants: [],
-  ideas: [],
-  projectResources: [],
-  settings: {
-    email: "contact@orizontpascani.ro",
-    phone: "0740 000 000",
-    instagram: "https://www.instagram.com/orizontpascani/",
-    facebook: "https://www.facebook.com/",
-    tiktok: "https://www.tiktok.com/",
-    address: "Pașcani, județul Iași, România",
-    bannerEnabled: false,
-    bannerText: "Sâmbătă ne vedem la Atelierul de Psihologie! Mai sunt locuri libere!",
-    countdownEnabled: true,
-    ideasEnabled: true,
-    faqEnabled: true,
-    partnersEnabled: true
-  }
-};
+  const STORAGE_KEY = "orizont_pascani_full_state_v5";
+  const DRIVE_FOLDER_URL =
+    window.ORIZONT_DRIVE_FOLDER_URL ||
+    "https://drive.google.com/drive/folders/1qbmQy5vzM8QKBAXR5CBt70HBJdZgxiXN?usp=sharing";
 
-window.state = JSON.parse(JSON.stringify(DEFAULT_DATA));
-let state = window.state;
-let isAdmin = false;
-let useFirebase = false;
-let db = null;
-let auth = null;
-let storage = null;
-
-let currentMonth = new Date().getMonth();
-let currentYear = new Date().getFullYear();
-let selectedCalDate = null;
-let currentLightboxList = [];
-let currentLightboxIndex = 0;
-let compressedImageBlob = null;
-
-function initBackend() {
-  const cfg = window.ORIZONT_FIREBASE_CONFIG;
-  if (cfg && cfg.apiKey && cfg.apiKey !== "PUNE_AICI_API_KEY" && window.firebase) {
-    try {
-      firebase.initializeApp(cfg);
-      db = firebase.firestore();
-      auth = firebase.auth();
-      storage = firebase.storage();
-      useFirebase = true;
-
-      auth.onAuthStateChanged((user) => {
-        setAdminState(Boolean(user));
-      });
-
-      subscribeToCloudData();
-      return;
-    } catch (err) {
-      console.warn("Firebase nu a putut fi inițializat, trecem pe mod local:", err);
-    }
-  }
-
-  useFirebase = false;
-  loadFromLocalStorage();
-  if (sessionStorage.getItem("orizont_local_admin") === "1") {
-    setAdminState(true);
-  }
-  renderAll();
-}
-
-function loadFromLocalStorage() {
-  try {
-    const saved = localStorage.getItem("orizont_pascani_state_v2");
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      state = {
-        ...DEFAULT_DATA,
-        ...parsed,
-        settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) }
-      };
-      window.state = state;
-    }
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-function saveLocalState() {
-  if (!useFirebase) {
-    localStorage.setItem("orizont_pascani_state_v2", JSON.stringify(state));
-  }
-}
-
-function subscribeToCloudData() {
-  const docRef = db.collection("orizont_site").doc("main_data");
-  docRef.onSnapshot((snap) => {
-    if (snap.exists) {
-      const data = snap.data();
-      state = {
-        ...DEFAULT_DATA,
-        ...data,
-        settings: { ...DEFAULT_DATA.settings, ...(data.settings || {}) }
-      };
-      window.state = state;
-    } else {
-      docRef.set(state);
-    }
-    renderAll();
-  });
-}
-
-window.persistState = async function persistState() {
-  if (useFirebase && db) {
-    await db.collection("orizont_site").doc("main_data").set(state);
-  } else {
-    saveLocalState();
-    renderAll();
-  }
-};
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str == null ? "" : String(str);
-  return div.innerHTML;
-}
-
-function showToast(message) {
-  const container = document.getElementById("toast-container");
-  const toast = document.createElement("div");
-  toast.className = "toast";
-  toast.textContent = message;
-  container.appendChild(toast);
-  setTimeout(() => {
-    toast.style.opacity = "0";
-    setTimeout(() => toast.remove(), 300);
-  }, 3500);
-}
-
-function launchConfetti() {
-  const canvas = document.getElementById("confetti-canvas");
-  const ctx = canvas.getContext("2d");
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-
-  const colors = ["#f5b700", "#155eef", "#2e90fa", "#ffffff", "#10b981"];
-  const pieces = Array.from({ length: 75 }, () => ({
-    x: Math.random() * canvas.width,
-    y: -20 - Math.random() * 100,
-    w: 8 + Math.random() * 6,
-    h: 5 + Math.random() * 5,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    vy: 2.5 + Math.random() * 3.5,
-    vx: -2 + Math.random() * 4,
-    rot: Math.random() * 360
-  }));
-
-  let frames = 0;
-  function animate() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pieces.forEach((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += 4;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate((p.rot * Math.PI) / 180);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
-    });
-    frames++;
-    if (frames < 130) {
-      requestAnimationFrame(animate);
-    } else {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-  }
-  animate();
-}
-
-function renderAll() {
-  applyModuleSettings();
-  renderCampaigns();
-  renderWorkshops();
-  renderCalendar();
-  populateActivitySelects();
-  renderParticipants();
-  renderGallery();
-  renderContact();
-  renderAdminIdeas();
-  updateCompassCard();
-  if (typeof window.renderProjectResources === "function") {
-    window.renderProjectResources();
-  }
-}
-
-function applyModuleSettings() {
-  const s = state.settings;
-  const banner = document.getElementById("top-announcement-bar");
-  document.getElementById("top-announcement-text").textContent = s.bannerText || "";
-  banner.classList.toggle("hidden", !s.bannerEnabled);
-
-  document.getElementById("module-countdown").classList.toggle("hidden", !s.countdownEnabled);
-  document.getElementById("module-ideas").classList.toggle("hidden", !s.ideasEnabled);
-  document.getElementById("module-faq").classList.toggle("hidden", !s.faqEnabled);
-  document.getElementById("module-partners").classList.toggle("hidden", !s.partnersEnabled);
-
-  document.getElementById("toggle-banner").checked = Boolean(s.bannerEnabled);
-  document.getElementById("banner-text-input").value = s.bannerText || "";
-  document.getElementById("toggle-countdown").checked = Boolean(s.countdownEnabled);
-  document.getElementById("toggle-ideas").checked = Boolean(s.ideasEnabled);
-  document.getElementById("toggle-faq").checked = Boolean(s.faqEnabled);
-  document.getElementById("toggle-partners").checked = Boolean(s.partnersEnabled);
-}
-
-function getTakenSpots(activityTitle) {
-  return state.participants.filter(
-    (p) => p.activity === activityTitle && p.status !== "lista_asteptare"
-  ).length;
-}
-
-function renderCampaigns(filter = "toate") {
-  const container = document.getElementById("campaigns-list");
-  const list =
-    filter === "toate"
-      ? state.campaigns
-      : state.campaigns.filter((c) => (c.type || "active") === filter);
-
-  if (!list.length) {
-    container.innerHTML = `<p class="muted">Nu există campanii în această categorie momentan.</p>`;
-    return;
-  }
-
-  container.innerHTML = list
-    .map((c) => {
-      const fullLabel = `Campanie: ${c.title}`;
-      const taken = getTakenSpots(fullLabel);
-      const capText =
-        c.capacity > 0 ? `🎟️ ${taken} / ${c.capacity} locuri ocupate` : `✨ Participare deschisă`;
-
-      return `
-        <article class="card">
-          <div class="card-body">
-            <div class="card-meta-row">
-              <span class="tag">${escapeHtml(c.status)}</span>
-              <span class="tag tag-blue">${escapeHtml(c.ageGroup || "Toate vârstele")}</span>
-            </div>
-            <h3>${escapeHtml(c.title)}</h3>
-            <p class="muted">${escapeHtml(c.description)}</p>
-            <ul class="card-details-list">
-              <li>${capText}</li>
-            </ul>
-            <div class="card-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="quickSelectActivity('${escapeHtml(fullLabel)}')">
-                Mă înscriu
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="shareActivity('${escapeHtml(c.title)}')">
-                📲 Trimite
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm admin-only hidden" onclick="editCampaign('${c.id}')">
-                ✏️
-              </button>
-              <button type="button" class="btn btn-danger btn-sm admin-only hidden" onclick="deleteCampaign('${c.id}')">
-                🗑️
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-function renderWorkshops(searchTerm = "") {
-  const container = document.getElementById("workshops-list");
-  const q = searchTerm.toLowerCase().trim();
-  const list = q
-    ? state.workshops.filter(
-        (w) =>
-          w.title.toLowerCase().includes(q) ||
-          w.description.toLowerCase().includes(q)
-      )
-    : state.workshops;
-
-  if (!list.length) {
-    container.innerHTML = `<p class="muted">Nu am găsit ateliere care să corespundă căutării.</p>`;
-    return;
-  }
-
-  container.innerHTML = list
-    .map((w) => {
-      const fullLabel = `Atelier: ${w.title}`;
-      const taken = getTakenSpots(fullLabel);
-      const cap = Number(w.capacity) || 20;
-      const isFull = taken >= cap;
-
-      return `
-        <article class="card">
-          <div class="card-body">
-            <div class="card-meta-row">
-              <span class="tag">📅 ${escapeHtml(w.schedule)}</span>
-              <span class="tag tag-blue">${escapeHtml(w.ageGroup || "7 - 18 ani")}</span>
-            </div>
-            <h3>${escapeHtml(w.title)}</h3>
-            <p class="muted">${escapeHtml(w.description)}</p>
-            <ul class="card-details-list">
-              <li>📍 <strong>Locație:</strong> ${escapeHtml(w.location || "Pașcani")}</li>
-              <li>🎒 <strong>De adus:</strong> ${escapeHtml(w.bring || "Voie bună")}</li>
-              <li>🎟️ <strong>Locuri:</strong> ${taken} / ${cap} ${isFull ? "(Listă așteptare)" : "disponibile"}</li>
-            </ul>
-            <div class="card-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="quickSelectActivity('${escapeHtml(fullLabel)}')">
-                ${isFull ? "Intră pe lista de rezervă" : "Rezervă loc"}
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="shareActivity('${escapeHtml(w.title)}')">
-                📲 WhatsApp
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm admin-only hidden" onclick="editWorkshop('${w.id}')">
-                ✏️
-              </button>
-              <button type="button" class="btn btn-danger btn-sm admin-only hidden" onclick="deleteWorkshop('${w.id}')">
-                🗑️
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-window.quickSelectActivity = function (activityLabel) {
-  const select = document.getElementById("participant-activity");
-  select.value = activityLabel;
-  document.getElementById("inscrieri").scrollIntoView({ behavior: "smooth" });
-  showToast(`Ai selectat: ${activityLabel}`);
-};
-
-window.shareActivity = function (title) {
-  const url = window.location.href.split("#")[0];
-  const text = `Hai cu mine la „${title}” organizat de Orizont Pașcani! Te poți înscrie aici: ${url}`;
-  if (navigator.share) {
-    navigator.share({ title: "Orizont Pașcani", text, url }).catch(() => {});
-  } else {
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-  }
-};
-
-const MONTH_NAMES_RO = [
-  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
-  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"
-];
-
-function renderCalendar() {
-  const grid = document.getElementById("calendar-days-grid");
-  const label = document.getElementById("cal-month-label");
-  label.textContent = `${MONTH_NAMES_RO[currentMonth]} ${currentYear}`;
-
-  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
-  const startOffset = firstDay === 0 ? 6 : firstDay - 1;
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-
-  let html = "";
-  for (let i = 0; i < startOffset; i++) {
-    html += `<div class="cal-day empty"></div>`;
-  }
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const dayEvents = state.events.filter((ev) => ev.date === dateStr);
-    const isSelected = selectedCalDate === dateStr;
-    const dotsHtml = dayEvents
-      .map((ev) => `<i class="dot dot-${escapeHtml(ev.category)}"></i>`)
-      .join("");
-
-    html += `
-      <button type="button" class="cal-day ${isSelected ? "selected" : ""}" onclick="selectCalendarDay('${dateStr}')">
-        <span>${day}</span>
-        <div class="cal-dots">${dotsHtml}</div>
-      </button>
-    `;
-  }
-  grid.innerHTML = html;
-}
-
-window.selectCalendarDay = function (dateStr) {
-  selectedCalDate = dateStr;
-  renderCalendar();
-
-  const heading = document.getElementById("selected-date-heading");
-  const container = document.getElementById("selected-date-events");
-  const [y, m, d] = dateStr.split("-");
-  heading.textContent = `Întâlniri pe ${d}.${m}.${y}`;
-
-  const dayEvents = state.events.filter((ev) => ev.date === dateStr);
-  if (!dayEvents.length) {
-    container.innerHTML = `<p class="muted">Nu sunt programate întâlniri în această zi.</p>`;
-    return;
-  }
-
-  container.innerHTML = dayEvents
-    .map(
-      (ev) => `
-      <div class="event-item-box">
-        <div class="card-meta-row">
-          <span class="tag">${escapeHtml(ev.category.toUpperCase())}</span>
-          <strong>🕒 ${escapeHtml(ev.time)}</strong>
-        </div>
-        <h4 style="margin: 0.4rem 0 0.25rem;">${escapeHtml(ev.title)}</h4>
-        <p class="muted" style="margin: 0 0 0.5rem;">
-          📍 ${escapeHtml(ev.location)}<br/>
-          ${ev.notes ? `🎒 De adus: ${escapeHtml(ev.notes)}` : ""}
-        </p>
-        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
-          <a href="#inscrieri" class="btn btn-primary btn-sm">Înscrie-te</a>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadIcsFile('${ev.id}')">
-            📅 Salvează în telefon
-          </button>
-          <button type="button" class="btn btn-danger btn-sm admin-only hidden" onclick="deleteCalendarEvent('${ev.id}')">
-            🗑️
-          </button>
-        </div>
-      </div>
-    `
-    )
-    .join("");
-};
-
-window.downloadIcsFile = function (eventId) {
-  const ev = state.events.find((e) => e.id === eventId);
-  if (!ev) return;
-  const cleanDate = ev.date.replace(/-/g, "");
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "BEGIN:VEVENT",
-    `DTSTART:${cleanDate}T120000Z`,
-    `DTEND:${cleanDate}T140000Z`,
-    `SUMMARY:${ev.title} (Orizont Pașcani)`,
-    `LOCATION:${ev.location}`,
-    `DESCRIPTION:${ev.notes || "Întâlnire Orizont Pașcani"}`,
-    "END:VEVENT",
-    "END:VCALENDAR"
-  ].join("\r\n");
-
-  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = `Orizont_Pascani_${ev.date}.ics`;
-  link.click();
-  showToast("Evenimentul a fost descărcat pentru calendar!");
-};
-
-function populateActivitySelects() {
-  const options = [
-    ...state.workshops.map((w) => `Atelier: ${w.title}`),
-    ...state.campaigns.map((c) => `Campanie: ${c.title}`)
+  const SECTION_TOGGLES = [
+    { key: "activities", label: "Secțiunea Campanii & Ateliere" },
+    { key: "schedule", label: "Secțiunea Orar Lunar Întâlniri" },
+    { key: "magazine", label: "Secțiunea Revista Digitală" },
+    { key: "exhibition", label: "Secțiunea Expoziție Virtuală" },
+    { key: "posters", label: "Secțiunea Arhivă Afișe" },
+    { key: "volunteers", label: "Secțiunea Comunitatea Voluntarilor" },
+    { key: "badgeChecker", label: "Card Verificator Ecuson & Pașaport" },
+    { key: "leaderboard", label: "Card Clasamentul Voluntarilor Lunii" },
+    { key: "badgesBox", label: "Card Sistem de Insigne (Badges)" },
+    { key: "hofBox", label: "Card Peretele Onorii (Hall of Fame)" },
+    { key: "quiz", label: "Secțiunea Quiz Voluntar" },
+    { key: "enrollBox", label: "Tabel / Formular Înscrieri" },
+    { key: "absenceBox", label: "Tabel / Formular Anunță Absență" },
+    { key: "ideaBox", label: "Tabel / Formular Propune Idee" },
+    { key: "newsletterBox", label: "Tabel / Formular Newsletter Lunar" },
+    { key: "links", label: "Secțiunea Linkuri Rapide" },
+    { key: "contact", label: "Secțiunea Locație & Contact" }
   ];
 
-  const regSelect = document.getElementById("participant-activity");
-  const currentVal = regSelect.value;
-  regSelect.innerHTML = options
-    .map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`)
-    .join("");
-  if (options.includes(currentVal)) regSelect.value = currentVal;
-
-  const filterSelect = document.getElementById("filter-participants-activity");
-  const filterVal = filterSelect.value;
-  filterSelect.innerHTML =
-    `<option value="toate">Toate activitățile (${state.participants.length})</option>` +
-    options
-      .map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`)
-      .join("");
-  if ([...options, "toate"].includes(filterVal)) filterSelect.value = filterVal;
-}
-
-function maskFullName(fullName) {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0];
-  const firstName = parts[0];
-  const lastInitial = parts[parts.length - 1][0].toUpperCase();
-  return `${firstName} ${lastInitial}.`;
-}
-
-function getActivityCapacity(activityLabel) {
-  if (activityLabel.startsWith("Atelier: ")) {
-    const title = activityLabel.replace("Atelier: ", "");
-    const w = state.workshops.find((item) => item.title === title);
-    return w ? Number(w.capacity) || 0 : 0;
-  }
-  if (activityLabel.startsWith("Campanie: ")) {
-    const title = activityLabel.replace("Campanie: ", "");
-    const c = state.campaigns.find((item) => item.title === title);
-    return c ? Number(c.capacity) || 0 : 0;
-  }
-  return 0;
-}
-
-function renderParticipants() {
-  const tbody = document.getElementById("participants-tbody");
-  const filter = document.getElementById("filter-participants-activity").value;
-  const list =
-    filter === "toate"
-      ? state.participants
-      : state.participants.filter((p) => p.activity === filter);
-
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="muted">Nu există încă participanți înscriși pentru această selecție.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list
-    .map((p) => {
-      const displayName = isAdmin ? p.name : maskFullName(p.name);
-      const statusBadge =
-        p.status === "lista_asteptare"
-          ? `<span class="tag">⏳ Listă așteptare</span>`
-          : p.present
-          ? `<span class="tag" style="background:#dcfce7;color:#166534;">✅ Prezent</span>`
-          : `<span class="tag tag-blue">🎟️ Confirmat</span>`;
-
-      return `
-        <tr>
-          <td><strong>${escapeHtml(displayName)}</strong></td>
-          <td>${escapeHtml(p.age)} ani</td>
-          <td>${escapeHtml(p.activity)}</td>
-          <td>${statusBadge}</td>
-          <td>${escapeHtml(p.date)}</td>
-          <td class="admin-only hidden">
-            <div style="font-size:0.78rem; margin-bottom:4px;">
-              📞 ${escapeHtml(p.phone)} | ✉️ ${escapeHtml(p.email)} | Cod: <strong>${escapeHtml(p.code)}</strong>
-            </div>
-            <button type="button" class="btn btn-sm ${p.present ? "btn-secondary" : "btn-blue"}" onclick="togglePresence('${p.id}')">
-              ${p.present ? "Anulează prezența" : "✅ Bifează Prezent"}
-            </button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="cancelRegistrationById('${p.id}')">
-              Șterge
-            </button>
-          </td>
-        </tr>
-      `;
-    })
-    .join("");
-}
-
-window.togglePresence = async function (id) {
-  const idx = state.participants.findIndex((p) => p.id === id);
-  if (idx === -1) return;
-  state.participants[idx].present = !state.participants[idx].present;
-  await persistState();
-  showToast(
-    state.participants[idx].present
-      ? "Prezență confirmată! Diploma este acum activă pentru participant."
-      : "Prezență anulată."
-  );
-};
-
-window.cancelRegistrationById = async function (id) {
-  const target = state.participants.find((p) => p.id === id);
-  if (!target) return;
-
-  state.participants = state.participants.filter((p) => p.id !== id);
-
-  if (target.status !== "lista_asteptare") {
-    const nextInLine = state.participants.find(
-      (p) => p.activity === target.activity && p.status === "lista_asteptare"
-    );
-    if (nextInLine) {
-      nextInLine.status = "confirmat";
-    }
-  }
-
-  await persistState();
-  showToast("Înscrierea a fost anulată, iar locul eliberat a fost actualizat.");
-};
-
-function openVolunteerBadgeModal(participant) {
-  document.getElementById("badge-volunteer-name").textContent = participant.name;
-  document.getElementById("badge-activity-name").textContent = participant.activity;
-  document.getElementById("badge-unique-code").textContent = participant.code;
-  document.getElementById("badge-status-pill").textContent =
-    participant.status === "lista_asteptare" ? "LISTĂ AȘTEPTARE" : "VOLUNTAR CONFIRMAT";
-
-  const diplomaBtn = document.getElementById("download-diploma-btn");
-  diplomaBtn.classList.toggle("hidden", !participant.present);
-  diplomaBtn.onclick = () => generateOfficialDiploma(participant);
-
-  document.getElementById("badge-modal").classList.remove("hidden");
-}
-
-function generateOfficialDiploma(participant) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 850;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = "#f4f8fe";
-  ctx.fillRect(0, 0, 1200, 850);
-
-  ctx.strokeStyle = "#091a36";
-  ctx.lineWidth = 18;
-  ctx.strokeRect(30, 30, 1140, 790);
-
-  ctx.strokeStyle = "#f5b700";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(52, 52, 1096, 746);
-
-  ctx.fillStyle = "#091a36";
-  ctx.font = "bold 46px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("DIPLOMĂ DE PARTICIPARE & VOLUNTARIAT", 600, 175);
-
-  ctx.fillStyle = "#155eef";
-  ctx.font = "bold 28px sans-serif";
-  ctx.fillText("Comunitatea Orizont Pașcani", 600, 230);
-
-  ctx.fillStyle = "#475569";
-  ctx.font = "24px sans-serif";
-  ctx.fillText("Se acordă cu drag tânărului voluntar:", 600, 320);
-
-  ctx.fillStyle = "#091a36";
-  ctx.font = "bold 56px sans-serif";
-  ctx.fillText(participant.name, 600, 405);
-
-  ctx.fillStyle = "#334155";
-  ctx.font = "26px sans-serif";
-  ctx.fillText("pentru implicare, energie și participare activă la:", 600, 485);
-
-  ctx.fillStyle = "#155eef";
-  ctx.font = "bold 32px sans-serif";
-  ctx.fillText(participant.activity, 600, 545);
-
-  ctx.fillStyle = "#64748b";
-  ctx.font = "22px sans-serif";
-  ctx.fillText(`Pașcani • Data: ${participant.date} • Cod verificare: ${participant.code}`, 600, 670);
-
-  const link = document.createElement("a");
-  link.download = `Diploma_Orizont_Pascani_${participant.name.replace(/\s+/g, "_")}.png`;
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-  showToast("Diploma oficială a fost descărcată!");
-}
-
-function renderGallery(filter = document.querySelector("#gallery-filters .active")?.dataset.filter || "toate") {
-  const container = document.getElementById("photo-gallery");
-  document.getElementById("drive-gallery").classList.toggle("hidden", filter !== "toate");
-  currentLightboxList =
-    filter === "toate"
-      ? state.photos
-      : state.photos.filter((p) => p.category === filter);
-
-  if (!currentLightboxList.length) {
-    container.innerHTML = `<p class="muted">Nu există fotografii în această categorie momentan.</p>`;
-    return;
-  }
-
-  container.innerHTML = currentLightboxList
-    .map((photo) => {
-      const targetUrl =
-        photo.driveUrl && photo.driveUrl.trim()
-          ? photo.driveUrl.trim()
-          : DEFAULT_DRIVE_FOLDER_URL;
-
-      return `
-        <article class="masonry-item">
-          <a
-            class="masonry-link"
-            href="${escapeHtml(targetUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Deschide în Google Drive"
-          >
-            <img src="${escapeHtml(photo.src)}" alt="" loading="lazy" />
-          </a>
-          <div class="masonry-admin-bar">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="editPhoto('${photo.id}')">
-              ✏️ Schimbă
-            </button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deletePhoto('${photo.id}')">
-              🗑️ Șterge
-            </button>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-window.editPhoto = function (id) {
-  const photo = state.photos.find((p) => p.id === id);
-  if (!photo) return;
-  compressedImageBlob = null;
-  document.getElementById("photo-edit-id").value = photo.id;
-  document.getElementById("photo-title").value = photo.title || "";
-  document.getElementById("photo-category").value = photo.category || "ateliere";
-  document.getElementById("photo-drive-url").value = photo.driveUrl || "";
-  document.getElementById("photo-url").value = photo.src.startsWith("data:") ? "" : photo.src;
-  document.getElementById("photo-preview-img").src = photo.src;
-  document.getElementById("photo-preview-box").classList.remove("hidden");
-  document.getElementById("cancel-photo-edit").classList.remove("hidden");
-  document.getElementById("add-photo-form").scrollIntoView({ behavior: "smooth" });
-};
-
-window.openLightbox = function (index) {
-  currentLightboxIndex = index;
-  const photo = currentLightboxList[index];
-  if (!photo) return;
-  document.getElementById("lb-img").src = photo.src;
-  document.getElementById("lb-title").textContent = photo.title;
-  document.getElementById("lb-category").textContent = photo.category;
-  document.getElementById("lightbox-modal").classList.remove("hidden");
-};
-
-function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let w = img.width;
-        let h = img.height;
-        if (w > maxWidth) {
-          h = Math.round((h * maxWidth) / w);
-          w = maxWidth;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob(
-          (blob) => {
-            resolve({
-              blob,
-              dataUrl: canvas.toDataURL("image/jpeg", quality)
-            });
-          },
-          "image/jpeg",
-          quality
-        );
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-window.deletePhoto = async function (id) {
-  state.photos = state.photos.filter((p) => p.id !== id);
-  await persistState();
-  showToast("Fotografia a fost ștearsă din galerie.");
-};
-
-function renderContact() {
-  const s = state.settings;
-  document.getElementById("contact-address-text").textContent = s.address;
-  document.getElementById("google-maps-link").href =
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`;
-
-  document.getElementById("contact-list-view").innerHTML = `
-    <li>✉️ <strong>Email:</strong> <a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a></li>
-    <li>📞 <strong>Telefon:</strong> <a href="tel:${escapeHtml(s.phone)}">${escapeHtml(s.phone)}</a></li>
-    <li>📸 <strong>Instagram:</strong> <a href="${escapeHtml(s.instagram)}" target="_blank" rel="noopener">@orizontpascani</a></li>
-    <li>📘 <strong>Facebook:</strong> <a href="${escapeHtml(s.facebook)}" target="_blank" rel="noopener">Orizont Pașcani</a></li>
-    <li>🎵 <strong>TikTok:</strong> <a href="${escapeHtml(s.tiktok)}" target="_blank" rel="noopener">@orizontpascani</a></li>
-  `;
-
-  document.getElementById("cfg-email").value = s.email || "";
-  document.getElementById("cfg-phone").value = s.phone || "";
-  document.getElementById("cfg-ig").value = s.instagram || "";
-  document.getElementById("cfg-fb").value = s.facebook || "";
-  document.getElementById("cfg-tt").value = s.tiktok || "";
-  document.getElementById("cfg-address").value = s.address || "";
-}
-
-function updateCompassCard() {
-  const firstWorkshop = state.workshops[0];
-  if (!firstWorkshop) return;
-  document.getElementById("compass-title").textContent = firstWorkshop.title;
-  document.getElementById("compass-meta").textContent = `📅 ${firstWorkshop.schedule} • 📍 ${firstWorkshop.location}`;
-  const taken = getTakenSpots(`Atelier: ${firstWorkshop.title}`);
-  const free = Math.max(0, (Number(firstWorkshop.capacity) || 20) - taken);
-  document.getElementById("compass-spots-badge").textContent =
-    free > 0 ? `${free} locuri libere` : "Listă așteptare";
-
-  document.getElementById("compass-join-btn").onclick = () =>
-    quickSelectActivity(`Atelier: ${firstWorkshop.title}`);
-  document.getElementById("compass-ics-btn").onclick = () => {
-    if (state.events[0]) downloadIcsFile(state.events[0].id);
-  };
-}
-
-function startCountdownTimer() {
-  setInterval(() => {
-    const nextEvent = state.events
-      .map((e) => new Date(`${e.date}T12:00:00`))
-      .filter((d) => d > new Date())
-      .sort((a, b) => a - b)[0];
-
-    if (!nextEvent) return;
-    const diff = nextEvent - new Date();
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const mins = Math.floor((diff / (1000 * 60)) % 60);
-
-    document.getElementById("cd-days").textContent = String(days).padStart(2, "0");
-    document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
-    document.getElementById("cd-mins").textContent = String(mins).padStart(2, "0");
-  }, 1000);
-}
-
-function renderAdminIdeas() {
-  const container = document.getElementById("admin-ideas-list");
-  document.getElementById("ideas-count").textContent = state.ideas.length;
-  if (!state.ideas.length) {
-    container.innerHTML = `<p class="muted">Nu există idei trimise încă.</p>`;
-    return;
-  }
-  container.innerHTML = state.ideas
-    .map(
-      (idea) => `
-      <div style="background: var(--surface); padding: 0.6rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.84rem;">
-        <strong>${escapeHtml(idea.author)}</strong> (${escapeHtml(idea.category)}):
-        <p style="margin: 0.25rem 0;">${escapeHtml(idea.text)}</p>
-        <button type="button" class="btn btn-danger btn-sm" onclick="deleteIdea('${idea.id}')">Șterge</button>
-      </div>
-    `
-    )
-    .join("");
-}
-
-window.deleteIdea = async function (id) {
-  state.ideas = state.ideas.filter((i) => i.id !== id);
-  await persistState();
-};
-
-window.editCampaign = function (id) {
-  const c = state.campaigns.find((item) => item.id === id);
-  if (!c) return;
-  document.getElementById("campaign-edit-id").value = c.id;
-  document.getElementById("campaign-title").value = c.title;
-  document.getElementById("campaign-status").value = c.status;
-  document.getElementById("campaign-type").value = c.type || "active";
-  document.getElementById("campaign-capacity").value = c.capacity || 0;
-  document.getElementById("campaign-age").value = c.ageGroup || "";
-  document.getElementById("campaign-desc").value = c.description;
-  document.getElementById("cancel-campaign-edit").classList.remove("hidden");
-};
-
-window.deleteCampaign = async function (id) {
-  state.campaigns = state.campaigns.filter((c) => c.id !== id);
-  await persistState();
-  showToast("Campania a fost ștearsă.");
-};
-
-window.editWorkshop = function (id) {
-  const w = state.workshops.find((item) => item.id === id);
-  if (!w) return;
-  document.getElementById("workshop-edit-id").value = w.id;
-  document.getElementById("workshop-title").value = w.title;
-  document.getElementById("workshop-schedule").value = w.schedule;
-  document.getElementById("workshop-location").value = w.location || "Pașcani";
-  document.getElementById("workshop-age").value = w.ageGroup || "";
-  document.getElementById("workshop-capacity").value = w.capacity || 20;
-  document.getElementById("workshop-bring").value = w.bring || "";
-  document.getElementById("workshop-desc").value = w.description;
-  document.getElementById("cancel-workshop-edit").classList.remove("hidden");
-};
-
-window.deleteWorkshop = async function (id) {
-  state.workshops = state.workshops.filter((w) => w.id !== id);
-  await persistState();
-  showToast("Atelierul a fost șters.");
-};
-
-window.deleteCalendarEvent = async function (id) {
-  state.events = state.events.filter((e) => e.id !== id);
-  await persistState();
-  selectCalendarDay(selectedCalDate);
-  showToast("Evenimentul a fost șters din calendar.");
-};
-
-function setAdminState(active) {
-  isAdmin = active;
-  document.body.classList.toggle("admin-mode", active);
-  renderAll();
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("year").textContent = new Date().getFullYear();
-
-  const savedTheme = localStorage.getItem("orizont_theme") || "light";
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  document.getElementById("theme-toggle-btn").textContent = savedTheme === "dark" ? "☀️" : "🌙";
-
-  document.getElementById("theme-toggle-btn").addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("orizont_theme", next);
-    document.getElementById("theme-toggle-btn").textContent = next === "dark" ? "☀️" : "🌙";
-  });
-
-  const galleryModal = document.getElementById("gallery-modal");
-  const driveGalleryFrame = document.getElementById("drive-gallery-frame");
-  ["open-gallery-nav-btn", "open-gallery-hero-btn", "open-gallery-footer-btn", "open-gallery-mobile-btn"].forEach((btnId) => {
-    document.getElementById(btnId)?.addEventListener("click", () => {
-      galleryModal.classList.remove("hidden");
-      document.body.style.overflow = "hidden";
-      driveGalleryFrame.src = driveGalleryFrame.dataset.src;
-    });
-  });
-
-  document.getElementById("close-gallery-btn").addEventListener("click", () => {
-    galleryModal.classList.add("hidden");
-    document.body.style.overflow = "";
-    driveGalleryFrame.removeAttribute("src");
-  });
-
-  document.querySelectorAll("#gallery-filters .filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#gallery-filters .filter-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderGallery(btn.dataset.filter);
-    });
-  });
-
-  const lbModal = document.getElementById("lightbox-modal");
-  document.getElementById("lb-close").addEventListener("click", () => lbModal.classList.add("hidden"));
-  document.getElementById("lb-prev").addEventListener("click", () => {
-    const prev = (currentLightboxIndex - 1 + currentLightboxList.length) % currentLightboxList.length;
-    openLightbox(prev);
-  });
-  document.getElementById("lb-next").addEventListener("click", () => {
-    const next = (currentLightboxIndex + 1) % currentLightboxList.length;
-    openLightbox(next);
-  });
-
-  document.getElementById("photo-file").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const compressed = await compressImageFile(file);
-    compressedImageBlob = compressed;
-    document.getElementById("photo-preview-img").src = compressed.dataUrl;
-    document.getElementById("photo-preview-box").classList.remove("hidden");
-    showToast("Poză optimizată automat pentru web!");
-  });
-
-  document.getElementById("cancel-photo-edit").addEventListener("click", () => {
-    document.getElementById("add-photo-form").reset();
-    document.getElementById("photo-edit-id").value = "";
-    document.getElementById("cancel-photo-edit").classList.add("hidden");
-    document.getElementById("photo-preview-box").classList.add("hidden");
-    compressedImageBlob = null;
-  });
-
-  document.getElementById("add-photo-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const editId = document.getElementById("photo-edit-id").value;
-    const existing = editId ? state.photos.find((p) => p.id === editId) : null;
-    const title = document.getElementById("photo-title").value.trim();
-    const category = document.getElementById("photo-category").value;
-    const driveUrl = document.getElementById("photo-drive-url").value.trim();
-    const urlInput = document.getElementById("photo-url").value.trim();
-    let finalSrc = urlInput || (existing ? existing.src : "");
-
-    if (compressedImageBlob) {
-      if (useFirebase && storage) {
-        const ref = storage.ref(`galerie/${Date.now()}_orizont.jpg`);
-        await ref.put(compressedImageBlob.blob);
-        finalSrc = await ref.getDownloadURL();
-      } else {
-        finalSrc = compressedImageBlob.dataUrl;
+  const DEFAULT_STATE = {
+    lang: "ro",
+    theme: localStorage.getItem("orizont_theme") || "light",
+    fontScale: localStorage.getItem("orizont_font_scale") || "normal",
+    adminLoggedIn: false,
+    whatsappUrl: "https://whatsapp.com/channel/",
+    instagramUrl: "https://www.instagram.com/orizontpascani/",
+    customLinks: [],
+    customBadges: ["Artist", "Ecologist", "Spirit de Echipă", "Organizator"],
+    visibleTables: {
+      activities: true,
+      schedule: true,
+      magazine: true,
+      exhibition: true,
+      posters: true,
+      volunteers: true,
+      badgeChecker: true,
+      leaderboard: true,
+      badgesBox: true,
+      hofBox: true,
+      quiz: true,
+      enrollBox: true,
+      absenceBox: true,
+      ideaBox: true,
+      newsletterBox: true,
+      links: true,
+      contact: true
+    },
+    siteTexts: {
+      bannerText: "Înscrierile la noile ateliere de weekend sunt deschise!",
+      brandName: "Orizont Pașcani",
+      brandNameFooter: "Orizont Pașcani",
+      brandTagline: "Comunitate & Voluntariat",
+      heroBadge: "☀️ Pașcani • Voluntariat & Inițiative Tineri",
+      heroTitle: "Construim orizonturi noi prin ateliere, joacă și implicare",
+      heroLead:
+        "Platforma comunității Orizont Pașcani pentru copii, adolescenți, părinți și coordonatori: campanii locale, ateliere creative, orar lunar, fotografii și recunoașterea voluntarilor.",
+      stat1Value: "140+",
+      stat1Label: "Copii & Voluntari",
+      stat2Value: "24+",
+      stat2Label: "Ateliere & Campanii",
+      stat3Value: "100%",
+      stat3Label: "Energie & Zâmbete",
+      secActivitiesTitle: "Campanii & Ateliere",
+      secActivitiesSub: "Activitățile adăugate de coordonatori apar aici automat.",
+      secScheduleTitle: "Orar Lunar al Întâlnirilor",
+      secScheduleSub: "Apasă pe o zi marcată pentru a vedea întâlnirile programate din Admin.",
+      secMagazineTitle: "Revista Digitală Orizont",
+      secMagazineSub: "Articole scrise de tineri și ediții PDF răsfoibile adăugate din Admin.",
+      secExpoTitle: "Expoziție Virtuală — Lucrările Copiilor",
+      secExpoSub: "Desene, colaje și lucrări încărcate de coordonatori la ateliere.",
+      secPostersTitle: "Arhivă Afișe & Postere",
+      secPostersSub: "Posterele și afișele edițiilor anterioare adăugate din Admin.",
+      secVolunteersTitle: "Comunitatea Voluntarilor Orizont",
+      secVolunteersSub:
+        "Verifică ecusonul digital, pașaportul, clasamentul lunii, insignele și Hall of Fame.",
+      secContactTitle: "📍 Locație Pașcani & Contact",
+      secContactSub:
+        "Ne întâlnim în Pașcani pentru ateliere, planificare și campanii comunitare.",
+      contactCity: "Pașcani, Județul Iași",
+      contactEmail: "contact@orizontpascani.ro",
+      contactIg: "https://www.instagram.com/orizontpascani/"
+    },
+    activities: [],
+    photos: [],
+    drivePhotos: [
+      {
+        id: "drv-1",
+        title: "1.jpeg (Google Drive)",
+        viewUrl:
+          "https://drive.google.com/file/d/1aZ2MZlqheLiapZRzRepSYeiZ52FmCrUc/view?usp=drivesdk",
+        thumbUrl:
+          "https://drive.google.com/thumbnail?id=1aZ2MZlqheLiapZRzRepSYeiZ52FmCrUc&sz=w1000"
       }
+    ],
+    magazinePages: [],
+    exhibition: [],
+    posters: [],
+    volunteers: [],
+    enrollments: [],
+    ideas: [],
+    newsletterSubscribers: [],
+    bugReports: []
+  };
+
+  const DAILY_QUOTES = {
+    ro: [
+      {
+        text: "Binele făcut din inimă este singura lumină care crește atunci când o împarți.",
+        author: "Orizont Pașcani"
+      },
+      {
+        text: "Un pas mic făcut împreună cu alții poate schimba o zi întreagă pentru cineva.",
+        author: "Comunitatea Voluntarilor"
+      },
+      {
+        text: "Curiozitatea copiilor și energia tinerilor sunt motorul celor mai frumoase idei.",
+        author: "Mentor Orizont"
+      }
+    ],
+    en: [
+      {
+        text: "Kindness done from the heart is the only light that grows when you share it.",
+        author: "Orizont Pașcani"
+      },
+      {
+        text: "A small step taken together can brighten someone's entire day.",
+        author: "Volunteer Community"
+      },
+      {
+        text: "Children's curiosity and youth energy drive the best community ideas.",
+        author: "Orizont Mentor"
+      }
+    ]
+  };
+
+  const I18N = {
+    ro: {
+      bannerCta: "Înscrie-te acum →",
+      brandSub: "Comunitate & Voluntariat",
+      navHome: "Acasă",
+      navActivities: "Activități",
+      navSchedule: "Orar",
+      navMagazine: "Revista",
+      navExpo: "Expoziție",
+      navVolunteers: "Voluntari",
+      navGalleryBtn: "🖼️ Biblioteca Foto",
+      adminBtn: "⚙️ Admin",
+      searchPlaceholder: "Caută campanii, ateliere, poze, revistă sau voluntari...",
+      clearBtn: "Șterge",
+      drawerTitle: "Navigare Rapidă Orizont",
+      drawerHome: "🏠 Pagina Principală",
+      drawerGallery: "🖼️ Biblioteca Foto & Google Drive",
+      drawerActivities: "🎯 Campanii & Ateliere",
+      drawerSchedule: "📅 Orar Lunar Întâlniri",
+      drawerMagazine: "📖 Revista Digitală Orizont",
+      drawerExpo: "🎨 Expoziție Virtuală Copii",
+      drawerPosters: "📌 Arhivă Afișe & Postere",
+      drawerVolunteers: "🏅 Ecuson, Pașaport & Hall of Fame",
+      drawerQuiz: "✨ Quiz: Ce tip de voluntar ești?",
+      drawerEnroll: "✍️ Înscrieri & Absențe",
+      drawerIdeas: "💡 Propune o Idee de Atelier",
+      drawerLinks: "🔗 Pagină Linkuri & WhatsApp",
+      drawerContact: "📍 Locație Pașcani & Contact",
+      drawerMemory: "🧩 Mini-Joc Memory Tabere",
+      drawerEcoGame: "🌱 Mini-Joc Sortare Eco & Voluntariat",
+      drawerMissionGame: "🧭 Mini-Joc Misiuni Comunitare",
+      drawerPrivacy: "🔒 Politica de Confidențialitate",
+      drawerBug: "🐞 Raportează o Problemă",
+      heroTitle: "Construim orizonturi noi prin ateliere, joacă și implicare",
+      heroLead:
+        "Platforma comunității Orizont Pașcani pentru copii, adolescenți, părinți și coordonatori: campanii locale, ateliere creative, orar lunar, fotografii și recunoașterea voluntarilor.",
+      ctaEnroll: "Înscrie-te la un atelier",
+      ctaGallery: "🖼️ Deschide Biblioteca Foto",
+      ctaQr: "📱 Distribuie & Cod QR",
+      ctaPush: "🔔 Notificări",
+      stat1Default: "Copii & Voluntari",
+      stat2Default: "Ateliere & Campanii",
+      stat3Default: "Energie & Zâmbete",
+      quoteBadge: "✨ Citatul Zilei",
+      nextQuoteBtn: "Alt citat",
+      copyBtn: "Copiază",
+      secActivitiesTitle: "Campanii & Ateliere",
+      secActivitiesSub: "Activitățile adăugate de coordonatori apar aici automat.",
+      filterAll: "Toate",
+      filterCampaigns: "Campanii",
+      filterWorkshops: "Ateliere",
+      secScheduleTitle: "Orar Lunar al Întâlnirilor",
+      secScheduleSub: "Apasă pe o zi marcată pentru a vedea întâlnirile programate din Admin.",
+      prevMonth: "← Luna anterioară",
+      nextMonth: "Luna următoare →",
+      dayDetailsTitle: "Detalii Zi",
+      dayDetailsHint: "Selectează o zi din calendar pentru a vedea programul.",
+      secMagazineTitle: "Revista Digitală Orizont",
+      secMagazineSub: "Articole scrise de tineri și ediții PDF răsfoibile adăugate din Admin.",
+      openFlipbookBtn: "📖 Deschide Cititor PDF Răsfoibil",
+      secExpoTitle: "Expoziție Virtuală — Lucrările Copiilor",
+      secExpoSub: "Desene, colaje și lucrări încărcate de coordonatori la ateliere.",
+      secPostersTitle: "Arhivă Afișe & Postere",
+      secPostersSub: "Posterele și afișele edițiilor anterioare adăugate din Admin.",
+      secVolunteersTitle: "Comunitatea Voluntarilor Orizont",
+      secVolunteersSub:
+        "Verifică ecusonul digital, pașaportul, clasamentul lunii, insignele și Hall of Fame.",
+      badgeCheckerTitle: "🪪 Verificator Ecuson & Pașaport Voluntar",
+      badgeCheckerHint: "Introdu codul ecusonului sau numele voluntarului adăugat în Admin.",
+      badgePlaceholder: "Cod ecuson (ex. ORZ-104) sau nume...",
+      verifyBtn: "Verifică",
+      leaderboardTitle: "🏆 Clasamentul Voluntarilor Lunii",
+      badgesTitle: "🎖️ Sistem de Insigne (Badges)",
+      hofTitle: "🌟 Peretele Onorii (Hall of Fame: 10 / 20 / 50+ activități)",
+      quizTitle: "✨ Quiz: Ce tip de voluntar ești?",
+      quizSub: "Răspunde la întrebările de mai jos și descoperă rolul tău în Orizont Pașcani.",
+      enrollTitle: "✍️ Înscriere la Atelier / Campanie",
+      lblFullName: "Nume și prenume participant",
+      lblAge: "Vârstă",
+      lblContact: "Email sau telefon părinte/voluntar",
+      lblChooseActivity: "Alege atelierul sau campania",
+      submitEnrollBtn: "Trimite înscrierea & Generează Ecuson",
+      absenceTitle: "🙋 Anunță o Absență",
+      absenceSub: "Ești deja înscris, dar nu mai poți ajunge? Anunță rapid coordonatorii.",
+      lblIdent: "Nume participant sau cod ecuson",
+      lblActivity: "Activitatea",
+      lblReason: "Motiv scurt (opțional)",
+      submitAbsenceBtn: "Anunță absența",
+      ideaTitle: "💡 Propune o Idee de Atelier",
+      ideaSub: "Copiii și părinții pot sugera jocuri, teme sau proiecte comunitare.",
+      lblAuthor: "Numele tău (sau „Anonim”)",
+      lblIdeaText: "Descrierea ideii",
+      submitIdeaBtn: "Trimite ideea",
+      newsletterTitle: "📬 Newsletter Lunar Orizont",
+      newsletterSub: "Primești lunar rezumatul activităților, poze și noutăți.",
+      lblEmail: "Adresă de email",
+      submitNewsletterBtn: "Abonează-te",
+      linktreeTitle: "🔗 Orizont Pașcani — Linkuri Rapide (orizont-pascani/linkuri)",
+      linktreeSub: "Apasă direct pe orice link pentru a-l deschide.",
+      waLink: "💬 Grup / Canal WhatsApp Voluntari ↗",
+      ltGallery: "🖼️ Biblioteca Foto & Google Drive",
+      ltEnroll: "✍️ Formular Înscriere Ateliere",
+      ltMagazine: "📖 Revista Digitală Orizont",
+      ltQuiz: "✨ Quiz: Ce tip de voluntar ești?",
+      ltQr: "📱 Generează Cod QR pentru Afiș",
+      secContactTitle: "📍 Locație Pașcani & Contact",
+      secContactSub:
+        "Ne întâlnim în Pașcani pentru ateliere, planificare și campanii comunitare.",
+      lblCity: "Oraș:",
+      openMapsBtn: "Deschide în Google Maps ↗",
+      privacyBtn: "🔒 Confidențialitate",
+      bugBtn: "🐞 Raportează o problemă",
+      backHomeBtn: "← Înapoi la Pagina Principală",
+      photoLibPageTitle: "🖼️ Biblioteca Foto Orizont Pașcani",
+      photoLibPageSub:
+        "Colaj foto tip Pinterest (fără spații între poze) + Tablou conectat direct la folderul Google Drive.",
+      downloadZipBtn: "📦 Descarcă album (ZIP)",
+      slideshowBtn: "🖥️ Slideshow Ecran Complet",
+      addPhotosAdminBtn: "+ Adaugă Poze (Admin)",
+      boardCommunityTitle: "📸 Tablou 1: Colaj Foto Stil Pinterest (Linkuri & Imagini JPEG/PNG)",
+      boardCommunitySub:
+        "Pozele sunt alipite în colaj continuu fără goluri, cu reacții rapide și descărcare ZIP.",
+      boardDriveTitle: "☁️ Tablou 2: Tablou Conectat Google Drive",
+      boardDriveSub: "Sincronizat cu folderul partajat Google Drive Orizont Pașcani.",
+      openDriveFolderBtn: "Deschide Folderul Google Drive ↗",
+      footerRights: "Toate drepturile rezervate.",
+      footerPrivacy: "Confidențialitate pe înțelesul tuturor",
+      footerBug: "Raportează o problemă",
+      footerMemory: "Mini-Joc Memory",
+      footerEcoGame: "Joc Eco & Voluntariat",
+      footerMissionGame: "Misiuni Comunitare",
+      flipbookModalTitle: "📖 Revista Digitală Orizont — Ediție Răsfoibilă & PDF",
+      prevPageBtn: "← Pagina anterioară",
+      nextPageBtn: "Pagina următoare →",
+      qrModalTitle: "📱 Distribuie Orizont Pașcani (Cod QR)",
+      qrModalSub: "Scanează codul QR de pe afișe fizice sau copiază linkul:",
+      privacyModalTitle: "🔒 Politica de Confidențialitate pe Înțelesul Tuturor",
+      privItem1: "Ce date cerem: doar numele, vârsta și datele de contact pentru organizarea atelierelor.",
+      privItem2: "Cine vede datele: doar coordonatorii autorizați în panoul de administrare.",
+      privItem3: "Drepturile tale: poți cere oricând modificarea sau ștergerea datelor.",
+      bugModalTitle: "🐞 Raportează o Problemă pe Site",
+      bugFieldLabel: "Descrie problema sau sugestia tehnică:",
+      sendBtn: "Trimite",
+      memoryModalTitle: "🧩 Mini-Joc Educativ: Memory din Tabere",
+      ecoGameTitle: "🌱 Mini-Joc: Sortare Eco & Voluntariat",
+      ecoGameDesc: "Alege categoria potrivită pentru fiecare resursă din taberele Orizont și strânge puncte de voluntar!",
+      missionGameTitle: "🧭 Mini-Joc: Misiuni Comunitare în Pașcani",
+      missionGameDesc: "Rezolvă misiunile de echipă pentru copii și tineri și deblochează titlul de Coordonator Junior!",
+      movesLbl: "Mutări",
+      matchesLbl: "Perechi",
+      scoreLbl: "Scor",
+      roundLbl: "Rundă",
+      xpLbl: "XP Comunitate",
+      restartBtn: "Joacă din nou",
+      emptyActivities:
+        "Nu există încă activități publicate. Intră în Panoul Admin pentru a adăuga primele ateliere sau campanii.",
+      emptyMagazine:
+        "Revista este goală momentan. Adaugă articole sau fișiere PDF din Panoul Admin.",
+      emptyExpo:
+        "Expoziția este goală momentan. Încarcă lucrările copiilor din Panoul Admin.",
+      emptyPosters:
+        "Arhiva de afișe este goală momentan. Adaugă postere din Panoul Admin.",
+      emptyPhotos:
+        "Nu există încă poze în acest colaj. Apasă pe „+ Adaugă Poze (Admin)” pentru a încărca imagini JPEG/PNG sau linkuri.",
+      emptyVolunteers: "Niciun voluntar adăugat încă în Admin."
+    },
+    en: {
+      bannerCta: "Sign up now →",
+      brandSub: "Community & Youth Volunteering",
+      navHome: "Home",
+      navActivities: "Activities",
+      navSchedule: "Schedule",
+      navMagazine: "Magazine",
+      navExpo: "Exhibition",
+      navVolunteers: "Volunteers",
+      navGalleryBtn: "🖼️ Photo Library",
+      adminBtn: "⚙️ Admin",
+      searchPlaceholder: "Search campaigns, workshops, photos, magazine, or volunteers...",
+      clearBtn: "Clear",
+      drawerTitle: "Orizont Quick Navigation",
+      drawerHome: "🏠 Main Page",
+      drawerGallery: "🖼️ Photo Library & Google Drive",
+      drawerActivities: "🎯 Campaigns & Workshops",
+      drawerSchedule: "📅 Monthly Meeting Schedule",
+      drawerMagazine: "📖 Orizont Digital Magazine",
+      drawerExpo: "🎨 Kids Virtual Exhibition",
+      drawerPosters: "📌 Posters & Flyers Archive",
+      drawerVolunteers: "🏅 Badge, Passport & Hall of Fame",
+      drawerQuiz: "✨ Quiz: What kind of volunteer are you?",
+      drawerEnroll: "✍️ Registrations & Absences",
+      drawerIdeas: "💡 Suggest a Workshop Idea",
+      drawerLinks: "🔗 Quick Links & WhatsApp",
+      drawerContact: "📍 Pașcani Location & Contact",
+      drawerMemory: "🧩 Camp Memory Mini-Game",
+      drawerEcoGame: "🌱 Eco Sorting & Volunteering Game",
+      drawerMissionGame: "🧭 Community Missions Mini-Game",
+      drawerPrivacy: "🔒 Privacy Policy",
+      drawerBug: "🐞 Report an Issue",
+      heroTitle: "Building new horizons through workshops, play & community action",
+      heroLead:
+        "Orizont Pașcani platform for youth, parents, and coordinators: local campaigns, creative workshops, monthly schedule, photo library, and volunteer recognition.",
+      ctaEnroll: "Join a workshop",
+      ctaGallery: "🖼️ Open Photo Library",
+      ctaQr: "📱 Share & QR Code",
+      ctaPush: "🔔 Notifications",
+      stat1Default: "Kids & Volunteers",
+      stat2Default: "Workshops & Campaigns",
+      stat3Default: "Energy & Smiles",
+      quoteBadge: "✨ Quote of the Day",
+      nextQuoteBtn: "Another quote",
+      copyBtn: "Copy",
+      secActivitiesTitle: "Campaigns & Workshops",
+      secActivitiesSub: "Activities added by coordinators appear here automatically.",
+      filterAll: "All",
+      filterCampaigns: "Campaigns",
+      filterWorkshops: "Workshops",
+      secScheduleTitle: "Monthly Meeting Schedule",
+      secScheduleSub: "Click a highlighted date to inspect scheduled sessions.",
+      prevMonth: "← Previous month",
+      nextMonth: "Next month →",
+      dayDetailsTitle: "Day Details",
+      dayDetailsHint: "Select a date on the calendar to view scheduled events.",
+      secMagazineTitle: "Orizont Digital Magazine",
+      secMagazineSub: "Youth-written articles and flipbook PDF editions added via Admin.",
+      openFlipbookBtn: "📖 Open Flipbook PDF Reader",
+      secExpoTitle: "Virtual Exhibition — Kids' Artwork",
+      secExpoSub: "Drawings, collages, and workshop creations uploaded by coordinators.",
+      secPostersTitle: "Posters & Flyers Archive",
+      secPostersSub: "Campaign posters and flyers added via Admin.",
+      secVolunteersTitle: "Orizont Volunteer Community",
+      secVolunteersSub:
+        "Verify digital badges, activity passports, monthly leaderboard, badges, and Hall of Fame.",
+      badgeCheckerTitle: "🪪 Digital Badge & Volunteer Passport Checker",
+      badgeCheckerHint: "Enter a badge code or volunteer name added in Admin.",
+      badgePlaceholder: "Badge code (e.g. ORZ-104) or name...",
+      verifyBtn: "Verify",
+      leaderboardTitle: "🏆 Volunteers of the Month Leaderboard",
+      badgesTitle: "🎖️ Skill Badges System",
+      hofTitle: "🌟 Hall of Fame (10 / 20 / 50+ activities)",
+      quizTitle: "✨ Quiz: What kind of volunteer are you?",
+      quizSub: "Answer the quick questions below to discover your Orizont Pașcani role.",
+      enrollTitle: "✍️ Workshop / Campaign Registration",
+      lblFullName: "Participant full name",
+      lblAge: "Age",
+      lblContact: "Parent/volunteer email or phone",
+      lblChooseActivity: "Choose workshop or campaign",
+      submitEnrollBtn: "Submit Registration & Generate Badge",
+      absenceTitle: "🙋 Report an Absence",
+      absenceSub: "Already registered but can't attend? Let coordinators know quickly.",
+      lblIdent: "Participant name or badge code",
+      lblActivity: "Activity",
+      lblReason: "Short reason (optional)",
+      submitAbsenceBtn: "Submit absence",
+      ideaTitle: "💡 Suggest a Workshop Idea",
+      ideaSub: "Kids and parents can propose games, topics, or community projects.",
+      lblAuthor: "Your name (or 'Anonymous')",
+      lblIdeaText: "Idea description",
+      submitIdeaBtn: "Submit idea",
+      newsletterTitle: "📬 Orizont Monthly Newsletter",
+      newsletterSub: "Receive monthly activity recaps, photos, and news.",
+      lblEmail: "Email address",
+      submitNewsletterBtn: "Subscribe",
+      linktreeTitle: "🔗 Orizont Pașcani — Quick Links (orizont-pascani/linkuri)",
+      linktreeSub: "Click any link directly to open it.",
+      waLink: "💬 Volunteer WhatsApp Group / Channel ↗",
+      ltGallery: "🖼️ Photo Library & Google Drive",
+      ltEnroll: "✍️ Workshop Registration Form",
+      ltMagazine: "📖 Orizont Digital Magazine",
+      ltQuiz: "✨ Quiz: What kind of volunteer are you?",
+      ltQr: "📱 Generate Poster QR Code",
+      secContactTitle: "📍 Pașcani Location & Contact",
+      secContactSub:
+        "We meet in Pașcani for workshops, planning, and community campaigns.",
+      lblCity: "City:",
+      openMapsBtn: "Open in Google Maps ↗",
+      privacyBtn: "🔒 Privacy Policy",
+      bugBtn: "🐞 Report an issue",
+      backHomeBtn: "← Back to Main Page",
+      photoLibPageTitle: "🖼️ Orizont Pașcani Photo Library",
+      photoLibPageSub:
+        "Pinterest-style seamless photo collage + Live Google Drive connected board.",
+      downloadZipBtn: "📦 Download Album (ZIP)",
+      slideshowBtn: "🖥️ Fullscreen Slideshow",
+      addPhotosAdminBtn: "+ Add Photos (Admin)",
+      boardCommunityTitle: "📸 Board 1: Pinterest Collage (Links & JPEG/PNG Uploads)",
+      boardCommunitySub:
+        "Photos are stitched in a seamless collage with zero gaps, quick reactions, and ZIP download.",
+      boardDriveTitle: "☁️ Board 2: Connected Google Drive Board",
+      boardDriveSub: "Synced with the shared Orizont Pașcani Google Drive folder.",
+      openDriveFolderBtn: "Open Google Drive Folder ↗",
+      footerRights: "All rights reserved.",
+      footerPrivacy: "Plain-Language Privacy Policy",
+      footerBug: "Report an issue",
+      footerMemory: "Memory Mini-Game",
+      footerEcoGame: "Eco & Volunteering Game",
+      footerMissionGame: "Community Missions",
+      flipbookModalTitle: "📖 Orizont Digital Magazine — Flipbook & PDF Reader",
+      prevPageBtn: "← Previous page",
+      nextPageBtn: "Next page →",
+      qrModalTitle: "📱 Share Orizont Pașcani (QR Code)",
+      qrModalSub: "Scan the QR code on physical posters or copy the link:",
+      privacyModalTitle: "🔒 Plain-Language Privacy Policy",
+      privItem1: "What data we collect: only name, age, and contact details to run workshops.",
+      privItem2: "Who sees the data: only authorized coordinators in the admin panel.",
+      privItem3: "Your rights: you can request edits or deletion at any time.",
+      bugModalTitle: "🐞 Report a Website Issue",
+      bugFieldLabel: "Describe the issue or technical suggestion:",
+      sendBtn: "Send",
+      memoryModalTitle: "🧩 Educational Mini-Game: Camp Memory",
+      ecoGameTitle: "🌱 Mini-Game: Eco Sorting & Volunteering",
+      ecoGameDesc: "Pick the right category for each camp item and collect volunteer points!",
+      missionGameTitle: "🧭 Mini-Game: Community Missions in Pașcani",
+      missionGameDesc: "Complete youth team missions and unlock the Junior Coordinator title!",
+      movesLbl: "Moves",
+      matchesLbl: "Matches",
+      scoreLbl: "Score",
+      roundLbl: "Round",
+      xpLbl: "Community XP",
+      restartBtn: "Play again",
+      emptyActivities:
+        "No activities published yet. Open Admin Panel to add workshops or campaigns.",
+      emptyMagazine:
+        "The magazine is currently blank. Add articles or PDF files from Admin Panel.",
+      emptyExpo:
+        "The virtual exhibition is currently blank. Upload kids' artwork from Admin Panel.",
+      emptyPosters:
+        "The posters archive is currently blank. Add posters from Admin Panel.",
+      emptyPhotos:
+        "No photos in this collage yet. Click '+ Add Photos (Admin)' to upload JPEG/PNG images or links.",
+      emptyVolunteers: "No volunteers added in Admin yet."
     }
+  };
 
-    if (!finalSrc) {
-      showToast("Te rog alege o poză sau introdu un link!");
-      return;
+  const EDITABLE_FIELD_LABELS = {
+    bannerText: "Banner anunț sus",
+    brandName: "Nume organizație (Header)",
+    brandNameFooter: "Nume organizație (Footer)",
+    brandTagline: "Subtitlu logo",
+    heroBadge: "Badge Hero",
+    heroTitle: "Titlu principal Hero",
+    heroLead: "Descriere Hero",
+    stat1Value: "Statistică 1 — Număr (ex: 140+)",
+    stat1Label: "Statistică 1 — Text (ex: Copii & Voluntari)",
+    stat2Value: "Statistică 2 — Număr (ex: 24+)",
+    stat2Label: "Statistică 2 — Text (ex: Ateliere & Campanii)",
+    stat3Value: "Statistică 3 — Număr (ex: 100%)",
+    stat3Label: "Statistică 3 — Text (ex: Energie & Zâmbete)",
+    secActivitiesTitle: "Titlu secțiune Activități",
+    secActivitiesSub: "Subtitlu secțiune Activități",
+    secScheduleTitle: "Titlu secțiune Orar",
+    secScheduleSub: "Subtitlu secțiune Orar",
+    secMagazineTitle: "Titlu secțiune Revistă",
+    secMagazineSub: "Subtitlu secțiune Revistă",
+    secExpoTitle: "Titlu secțiune Expoziție",
+    secExpoSub: "Subtitlu secțiune Expoziție",
+    secPostersTitle: "Titlu secțiune Arhivă Afișe",
+    secPostersSub: "Subtitlu secțiune Arhivă Afișe",
+    secVolunteersTitle: "Titlu secțiune Voluntari",
+    secVolunteersSub: "Subtitlu secțiune Voluntari",
+    secContactTitle: "Titlu secțiune Contact",
+    secContactSub: "Subtitlu secțiune Contact",
+    contactCity: "Oraș Contact",
+    contactEmail: "Email Contact",
+    contactIg: "Link / Text Instagram Contact"
+  };
+
+  let state = loadState();
+  let calDate = new Date();
+  let selectedDayStr = null;
+  let flipbookPageIndex = 0;
+  let slideshowIndex = 0;
+  let slideshowTimer = null;
+  let slideshowPaused = false;
+  let deferredPwaPrompt = null;
+
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ro[key] || key;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(DEFAULT_STATE);
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(DEFAULT_STATE),
+        ...parsed,
+        visibleTables: { ...DEFAULT_STATE.visibleTables, ...(parsed.visibleTables || {}) },
+        siteTexts: { ...DEFAULT_STATE.siteTexts, ...(parsed.siteTexts || {}) }
+      };
+    } catch {
+      return structuredClone(DEFAULT_STATE);
     }
+  }
 
-    const photoObj = {
-      id: editId || "ph-" + Date.now(),
-      title,
-      category,
-      src: finalSrc,
-      driveUrl
-    };
-
-    if (editId && existing) {
-      state.photos = state.photos.map((p) => (p.id === editId ? photoObj : p));
-      showToast("Fotografia a fost actualizată!");
-    } else {
-      state.photos.unshift(photoObj);
-      showToast("Fotografia a fost adăugată în Biblioteca Foto!");
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      showToast("Spațiul local este plin; folosește linkuri externe pentru imagini mari.");
     }
+  }
 
-    await persistState();
-    e.target.reset();
-    document.getElementById("photo-edit-id").value = "";
-    document.getElementById("cancel-photo-edit").classList.add("hidden");
-    document.getElementById("photo-preview-box").classList.add("hidden");
-    compressedImageBlob = null;
-  });
+  function showToast(msg) {
+    const container = document.getElementById("toastContainer");
+    if (!container) return;
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
 
-  document.querySelectorAll("#campaign-filters .filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#campaign-filters .filter-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderCampaigns(btn.dataset.campFilter);
+  function switchView(viewName) {
+    const isGallery = viewName === "gallery";
+    document.getElementById("homeView")?.classList.toggle("hidden", isGallery);
+    document.getElementById("photoLibraryView")?.classList.toggle("hidden", !isGallery);
+    document.querySelectorAll(".nav-view-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.switchView === viewName);
     });
-  });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
-  document.getElementById("activity-search").addEventListener("input", (e) => {
-    renderWorkshops(e.target.value);
-  });
+  function applyThemeAndA11y() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    document.documentElement.setAttribute("data-font-scale", state.fontScale);
+    localStorage.setItem("orizont_theme", state.theme);
+    localStorage.setItem("orizont_font_scale", state.fontScale);
+  }
 
-  document.getElementById("cal-prev-btn").addEventListener("click", () => {
-    currentMonth--;
-    if (currentMonth < 0) {
-      currentMonth = 11;
-      currentYear--;
+  function applyVisibleTablesAndSections() {
+    const vt = state.visibleTables || DEFAULT_STATE.visibleTables;
+    document.querySelectorAll("[data-section-key]").forEach((sec) => {
+      const k = sec.getAttribute("data-section-key");
+      sec.classList.toggle("hidden", vt[k] === false);
+    });
+    document.getElementById("volCardBadge")?.classList.toggle("hidden", vt.badgeChecker === false);
+    document.getElementById("volCardLeaderboard")?.classList.toggle("hidden", vt.leaderboard === false);
+    document.getElementById("volCardBadges")?.classList.toggle("hidden", vt.badgesBox === false);
+    document.getElementById("volCardHof")?.classList.toggle("hidden", vt.hofBox === false);
+
+    document.getElementById("enrollCard")?.classList.toggle("hidden", vt.enrollBox === false);
+    document.getElementById("absenceCard")?.classList.toggle("hidden", vt.absenceBox === false);
+    document.getElementById("enrollmentsTwoCol")?.classList.toggle(
+      "hidden",
+      vt.enrollBox === false && vt.absenceBox === false
+    );
+
+    document.getElementById("ideaCard")?.classList.toggle("hidden", vt.ideaBox === false);
+    document.getElementById("newsletterCard")?.classList.toggle("hidden", vt.newsletterBox === false);
+    document.getElementById("ideasTwoCol")?.classList.toggle(
+      "hidden",
+      vt.ideaBox === false && vt.newsletterBox === false
+    );
+  }
+
+  function applyEditableTextsLinksAndLanguage() {
+    document.documentElement.lang = state.lang;
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (I18N[state.lang]?.[key]) el.textContent = I18N[state.lang][key];
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (I18N[state.lang]?.[key]) el.placeholder = I18N[state.lang][key];
+    });
+
+    document.querySelectorAll("[data-editable-text]").forEach((el) => {
+      const key = el.getAttribute("data-editable-text");
+      const customVal = state.siteTexts[key];
+      if (!customVal) return;
+      if (state.lang === "ro" || !el.hasAttribute("data-i18n")) {
+        el.textContent = customVal;
+      }
+    });
+
+    const waAnchor = document.getElementById("whatsappChannelAnchor");
+    if (waAnchor) waAnchor.href = state.whatsappUrl || "https://whatsapp.com/channel/";
+
+    const igLink = document.getElementById("contactIgLink");
+    if (igLink) igLink.href = state.instagramUrl || "https://www.instagram.com/orizontpascani/";
+
+    const emailLink = document.getElementById("contactEmailLink");
+    if (emailLink) emailLink.href = `mailto:${state.siteTexts.contactEmail || "contact@orizontpascani.ro"}`;
+
+    const driveLink = document.getElementById("driveFolderExternalLink");
+    if (driveLink) driveLink.href = DRIVE_FOLDER_URL;
+
+    const customLinksGrid = document.getElementById("customLinksGrid");
+    if (customLinksGrid) {
+      customLinksGrid.innerHTML = (state.customLinks || [])
+        .map(
+          (l) =>
+            `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="linktree-item">🔗 ${l.label} ↗</a>`
+        )
+        .join("");
     }
-    renderCalendar();
-  });
 
-  document.getElementById("cal-next-btn").addEventListener("click", () => {
-    currentMonth++;
-    if (currentMonth > 11) {
-      currentMonth = 0;
-      currentYear++;
+    applyVisibleTablesAndSections();
+    renderDailyQuote();
+  }
+
+  function renderDailyQuote() {
+    const list = DAILY_QUOTES[state.lang] || DAILY_QUOTES.ro;
+    const now = new Date();
+    const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    const quote = list[dayOfYear % list.length];
+    const qText = document.getElementById("dailyQuoteText");
+    const qAuthor = document.getElementById("dailyQuoteAuthor");
+    const qDate = document.getElementById("quoteDateLabel");
+    if (qText) qText.textContent = `„${quote.text}”`;
+    if (qAuthor) qAuthor.textContent = `— ${quote.author}`;
+    if (qDate) qDate.textContent = now.toLocaleDateString(state.lang === "en" ? "en-GB" : "ro-RO");
+  }
+
+  function renderActivities(filter = "all") {
+    const grid = document.getElementById("activitiesGrid");
+    if (!grid) return;
+    const items =
+      filter === "all"
+        ? state.activities
+        : state.activities.filter((a) => a.type === filter);
+
+    if (!items.length) {
+      grid.innerHTML = `<div class="empty-state-box">${t("emptyActivities")}</div>`;
+    } else {
+      grid.innerHTML = items
+        .map((act) => {
+          const taken = state.enrollments.filter(
+            (e) => e.activityId === act.id && e.status !== "Absent"
+          ).length;
+          return `
+            <article class="card activity-card">
+              <div>
+                <div class="card-meta">
+                  <span class="tag tag-gold">${act.type}</span>
+                  <span>📅 ${act.date} ${act.time ? "• " + act.time : ""}</span>
+                </div>
+                <h3 style="margin-top:0.6rem">${act.title}</h3>
+                <p class="muted-sm">${act.description || ""}</p>
+                <p class="muted-sm">📍 ${act.location} • <strong>${taken}/${act.spots}</strong></p>
+              </div>
+              <div class="card-actions">
+                <a href="#inscrieri" class="btn btn-primary btn-sm select-activity-btn" data-act-id="${act.id}">${t("ctaEnroll")}</a>
+                <button type="button" class="btn btn-ghost btn-sm copy-invite-btn" data-act-id="${act.id}">🔗 Link</button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
     }
-    renderCalendar();
-  });
 
-  document.getElementById("registration-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = document.getElementById("participant-name").value.trim();
-    const age = document.getElementById("participant-age").value.trim();
-    const phone = document.getElementById("participant-phone").value.trim();
-    const email = document.getElementById("participant-email").value.trim();
-    const activity = document.getElementById("participant-activity").value;
+    const opts = state.activities.length
+      ? state.activities
+          .map((a) => `<option value="${a.id}">${a.title} (${a.date})</option>`)
+          .join("")
+      : `<option value="">—</option>`;
 
-    const cap = getActivityCapacity(activity);
-    const taken = getTakenSpots(activity);
-    const status = cap > 0 && taken >= cap ? "lista_asteptare" : "confirmat";
-    const code = "ORZ-" + Math.floor(100 + Math.random() * 900);
+    const enrSelect = document.getElementById("enrollmentActivitySelect");
+    const absSelect = document.getElementById("absenceActivitySelect");
+    if (enrSelect) enrSelect.innerHTML = opts;
+    if (absSelect) absSelect.innerHTML = opts;
 
-    const newParticipant = {
-      id: "part-" + Date.now(),
-      name,
-      age,
-      phone,
-      email,
-      activity,
-      status,
-      present: false,
-      code,
-      date: new Date().toLocaleDateString("ro-RO")
-    };
+    grid.querySelectorAll(".select-activity-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchView("home");
+        if (enrSelect) enrSelect.value = btn.dataset.actId;
+      });
+    });
 
-    state.participants.unshift(newParticipant);
-    await persistState();
-    e.target.reset();
+    grid.querySelectorAll(".copy-invite-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = `${window.location.origin}${window.location.pathname}?atelier=${encodeURIComponent(
+          btn.dataset.actId
+        )}#inscrieri`;
+        await navigator.clipboard?.writeText(url).catch(() => {});
+        showToast("Link copiat!");
+      });
+    });
+  }
 
-    launchConfetti();
-    openVolunteerBadgeModal(newParticipant);
-    showToast(`Înscriere confirmată! Codul tău este ${code}`);
-  });
+  function renderCalendar() {
+    const grid = document.getElementById("calendarGrid");
+    const label = document.getElementById("currentMonthLabel");
+    if (!grid || !label) return;
 
-  document.getElementById("lookup-btn").addEventListener("click", () => {
-    const code = document.getElementById("lookup-code").value.trim().toUpperCase();
-    const resBox = document.getElementById("lookup-result");
-    const found = state.participants.find((p) => p.code.toUpperCase() === code);
+    const year = calDate.getFullYear();
+    const month = calDate.getMonth();
+    label.textContent = calDate.toLocaleDateString(
+      state.lang === "en" ? "en-GB" : "ro-RO",
+      { month: "long", year: "numeric" }
+    );
 
-    resBox.classList.remove("hidden");
-    if (!found) {
-      resBox.innerHTML = `<span style="color:#dc2626;">Nu am găsit nicio înscriere cu acest cod.</span>`;
+    const firstDay = new Date(year, month, 1).getDay();
+    const offset = firstDay === 0 ? 6 : firstDay - 1;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const cells = [];
+    for (let i = 0; i < offset; i++) {
+      cells.push(`<div class="cal-day" style="opacity:0.35"></div>`);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(
+        d
+      ).padStart(2, "0")}`;
+      const hasEv = state.activities.some((a) => a.date === dateStr);
+      const isSel = selectedDayStr === dateStr;
+      cells.push(`
+        <div class="cal-day ${hasEv ? "has-event" : ""} ${
+        isSel ? "selected" : ""
+      }" data-date="${dateStr}">
+          <strong>${d}</strong>
+          ${hasEv ? `<span class="event-dot"></span>` : ""}
+        </div>
+      `);
+    }
+    grid.innerHTML = cells.join("");
+
+    grid.querySelectorAll(".cal-day[data-date]").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        selectedDayStr = cell.dataset.date;
+        renderCalendar();
+        const matches = state.activities.filter((a) => a.date === selectedDayStr);
+        const panel = document.getElementById("selectedDayPanel");
+        if (!panel) return;
+        if (!matches.length) {
+          panel.innerHTML = `<h3>${selectedDayStr}</h3><p class="muted">${t("dayDetailsHint")}</p>`;
+          return;
+        }
+        panel.innerHTML =
+          `<h3>${selectedDayStr}</h3>` +
+          matches
+            .map(
+              (m) => `
+          <div style="margin-bottom:0.8rem">
+            <strong>${m.title}</strong> (${m.time || ""})
+            <p class="muted-sm">${m.description || ""}<br/>📍 ${m.location}</p>
+            <a href="#inscrieri" class="btn btn-primary btn-sm">${t("ctaEnroll")}</a>
+          </div>
+        `
+            )
+            .join("");
+      });
+    });
+  }
+
+  function populateAlbumFilters() {
+    const evSel = document.getElementById("albumEventFilter");
+    const yrSel = document.getElementById("albumYearFilter");
+    if (!evSel || !yrSel) return;
+    const prevEv = evSel.value || "all";
+    const prevYr = yrSel.value || "all";
+    const events = [...new Set(state.photos.map((p) => p.event))];
+    const years = [...new Set(state.photos.map((p) => p.year))];
+
+    evSel.innerHTML =
+      `<option value="all">${t("filterAll")}</option>` +
+      events.map((e) => `<option value="${e}">${e}</option>`).join("");
+    yrSel.innerHTML =
+      `<option value="all">${t("filterAll")}</option>` +
+      years.map((y) => `<option value="${y}">${y}</option>`).join("");
+
+    evSel.value = events.includes(prevEv) ? prevEv : "all";
+    yrSel.value = years.includes(prevYr) ? prevYr : "all";
+  }
+
+  function getFilteredPhotos() {
+    const ev = document.getElementById("albumEventFilter")?.value || "all";
+    const yr = document.getElementById("albumYearFilter")?.value || "all";
+    return state.photos.filter(
+      (p) => (ev === "all" || p.event === ev) && (yr === "all" || p.year === yr)
+    );
+  }
+
+  function renderGallery() {
+    const grid = document.getElementById("photoGalleryGrid");
+    if (!grid) return;
+    const list = getFilteredPhotos();
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state-box">${t("emptyPhotos")}</div>`;
+    } else {
+      grid.innerHTML = list
+        .map(
+          (p) => `
+        <figure class="collage-tile">
+          <img src="${p.url}" alt="${p.title}" loading="lazy" />
+          <figcaption class="collage-overlay">
+            <strong>${p.title}</strong>
+            <div style="font-size:0.78rem;opacity:0.9">${p.event} • ${p.year}</div>
+            <div class="reactions-row">
+              <button type="button" class="reaction-btn" data-pid="${p.id}" data-r="heart">❤️ ${p.reactions?.heart || 0}</button>
+              <button type="button" class="reaction-btn" data-pid="${p.id}" data-r="clap">👏 ${p.reactions?.clap || 0}</button>
+              <button type="button" class="reaction-btn" data-pid="${p.id}" data-r="smile">😊 ${p.reactions?.smile || 0}</button>
+            </div>
+          </figcaption>
+        </figure>
+      `
+        )
+        .join("");
+
+      grid.querySelectorAll(".reaction-btn").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const photo = state.photos.find((item) => item.id === btn.dataset.pid);
+          if (!photo) return;
+          photo.reactions = photo.reactions || { heart: 0, clap: 0, smile: 0 };
+          photo.reactions[btn.dataset.r] += 1;
+          saveState();
+          renderGallery();
+        });
+      });
+    }
+
+    const driveGrid = document.getElementById("driveSyncedGrid");
+    if (driveGrid) {
+      driveGrid.innerHTML = state.drivePhotos
+        .map(
+          (dp) => `
+        <figure class="collage-tile">
+          <img src="${dp.thumbUrl}" alt="${dp.title}" loading="lazy" onerror="this.src='https://placehold.co/600x400/091a36/f5b700?text=Google+Drive+Photo'" />
+          <figcaption class="collage-overlay">
+            <strong>${dp.title}</strong>
+            <div style="margin-top:0.45rem">
+              <a href="${dp.viewUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">Google Drive ↗</a>
+            </div>
+          </figcaption>
+        </figure>
+      `
+        )
+        .join("");
+    }
+  }
+
+  async function downloadAlbumZip() {
+    const photos = getFilteredPhotos();
+    if (!photos.length) return showToast(t("emptyPhotos"));
+    if (!window.JSZip) return showToast("JSZip nu este încă încărcat.");
+    const zip = new window.JSZip();
+    let count = 0;
+    for (const p of photos) {
+      try {
+        const resp = await fetch(p.url);
+        if (!resp.ok) continue;
+        zip.file(`${p.id}.jpg`, await resp.blob());
+        count++;
+      } catch {}
+    }
+    if (!count) {
+      return showToast("Imaginile externe blochează descărcarea directă (CORS).");
+    }
+    const blob = await zip.generateAsync({ type: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "orizont-pascani-album.zip";
+    a.click();
+  }
+
+  function openSlideshow() {
+    const photos = getFilteredPhotos();
+    if (!photos.length) return showToast(t("emptyPhotos"));
+    slideshowIndex = 0;
+    slideshowPaused = false;
+    document.getElementById("slideshowModal")?.classList.remove("hidden");
+    updateSlide();
+    clearInterval(slideshowTimer);
+    slideshowTimer = setInterval(() => {
+      if (!slideshowPaused) {
+        slideshowIndex++;
+        updateSlide();
+      }
+    }, 3500);
+  }
+
+  function updateSlide() {
+    const photos = getFilteredPhotos();
+    if (!photos.length) return;
+    const cur = photos[slideshowIndex % photos.length];
+    const img = document.getElementById("slideshowImg");
+    const cap = document.getElementById("slideshowCaption");
+    const cnt = document.getElementById("slideshowCounter");
+    if (img) img.src = cur.url;
+    if (cap) cap.textContent = `${cur.title} (${cur.event} • ${cur.year})`;
+    if (cnt) cnt.textContent = `${(slideshowIndex % photos.length) + 1} / ${photos.length}`;
+  }
+
+  function renderMagazineAndArchives() {
+    const magGrid = document.getElementById("magazineArticlesGrid");
+    if (magGrid) {
+      magGrid.innerHTML = state.magazinePages.length
+        ? state.magazinePages
+            .map(
+              (m, idx) => `
+          <article class="card">
+            <span class="tag tag-gold">Pag. ${idx + 1}</span>
+            <h3 style="margin-top:0.5rem">${m.title}</h3>
+            <p class="muted-sm">${m.author}</p>
+            <p>${m.body}</p>
+            ${m.pdfUrl ? `<a href="${m.pdfUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">PDF ↗</a>` : ""}
+          </article>
+        `
+            )
+            .join("")
+        : `<div class="empty-state-box">${t("emptyMagazine")}</div>`;
+    }
+
+    const expoGrid = document.getElementById("exhibitionGrid");
+    if (expoGrid) {
+      expoGrid.innerHTML = state.exhibition.length
+        ? state.exhibition
+            .map(
+              (ex) => `
+          <article class="photo-card">
+            <img src="${ex.img}" alt="${ex.title}" loading="lazy" />
+            <div class="photo-body">
+              <strong>${ex.title}</strong>
+              <div class="muted-sm">${ex.author} • ${ex.workshop}</div>
+            </div>
+          </article>
+        `
+            )
+            .join("")
+        : `<div class="empty-state-box">${t("emptyExpo")}</div>`;
+    }
+
+    const postersGrid = document.getElementById("postersGrid");
+    if (postersGrid) {
+      postersGrid.innerHTML = state.posters.length
+        ? state.posters
+            .map(
+              (po) => `
+          <article class="photo-card">
+            <img src="${po.img}" alt="${po.title}" loading="lazy" />
+            <div class="photo-body">
+              <strong>${po.title}</strong>
+              <div class="muted-sm">${po.edition}</div>
+            </div>
+          </article>
+        `
+            )
+            .join("")
+        : `<div class="empty-state-box">${t("emptyPosters")}</div>`;
+    }
+  }
+
+  function renderFlipbookPage() {
+    const sheet = document.getElementById("flipbookSheet");
+    const ind = document.getElementById("flipbookPageIndicator");
+    if (!sheet || !ind) return;
+    if (!state.magazinePages.length) {
+      ind.textContent = "0 / 0";
+      sheet.innerHTML = `<p class="muted">${t("emptyMagazine")}</p>`;
       return;
     }
+    const page = state.magazinePages[flipbookPageIndex % state.magazinePages.length];
+    ind.textContent = `${(flipbookPageIndex % state.magazinePages.length) + 1} / ${state.magazinePages.length}`;
+    sheet.innerHTML = `
+      <h4>${page.title}</h4>
+      <p class="muted-sm">${page.author}</p>
+      <p>${page.body}</p>
+      ${page.pdfUrl ? `<iframe src="${page.pdfUrl}" style="width:100%;height:340px;border:0;margin-top:0.75rem"></iframe>` : ""}
+    `;
+  }
 
-    resBox.innerHTML = `
-      <strong>${escapeHtml(found.name)}</strong> — ${escapeHtml(found.activity)}<br/>
-      Status: <strong>${found.present ? "✅ Prezent (Diplomă disponibilă)" : found.status}</strong>
-      <div style="margin-top:0.5rem; display:flex; gap:0.4rem; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" id="view-found-badge">Vezi Ecuson / Diplomă</button>
-        <button type="button" class="btn btn-danger btn-sm" id="self-cancel-btn">Anulează locul</button>
+  function generateSimplePdfBlob(volunteerName, activityTitle) {
+    const safeName = String(volunteerName).replace(/[^\x20-\x7E]/g, " ");
+    const safeAct = String(activityTitle).replace(/[^\x20-\x7E]/g, " ");
+    const stream = `BT /F1 20 Tf 70 680 Td (DIPLOMA DE VOLUNTARIAT - ORIZONT PASCANI) Tj 0 -40 Td /F1 14 Tf (Se acorda lui: ${safeName}) Tj 0 -28 Td (Activitate: ${safeAct}) Tj 0 -28 Td (Data: ${new Date().toISOString().slice(0, 10)}) Tj ET`;
+    const pdf = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000440 00000 n \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n510\n%%EOF`;
+    return new Blob([pdf], { type: "application/pdf" });
+  }
+
+  function renderVolunteersSection() {
+    const lb = document.getElementById("monthlyLeaderboardList");
+    if (lb) {
+      const sorted = [...state.volunteers].sort((a, b) => b.monthCount - a.monthCount);
+      lb.innerHTML = sorted.length
+        ? sorted
+            .map((v) => `<li><strong>${v.name}</strong> (${v.code}) — <strong>${v.monthCount}</strong></li>`)
+            .join("")
+        : `<p class="muted-sm">${t("emptyVolunteers")}</p>`;
+    }
+
+    const badgesEl = document.getElementById("badgesShowcase");
+    if (badgesEl) {
+      const allBadges = state.customBadges || [];
+      badgesEl.innerHTML = allBadges.length
+        ? allBadges.map((b) => `<span class="skill-badge">🏅 ${b}</span>`).join("")
+        : `<p class="muted-sm">—</p>`;
+    }
+
+    const hofEl = document.getElementById("hallOfFameList");
+    if (hofEl) {
+      const hof = state.volunteers.filter((v) => v.activities >= 10);
+      hofEl.innerHTML = hof.length
+        ? hof
+            .map((v) => {
+              const tier = v.activities >= 50 ? "50+" : v.activities >= 20 ? "20+" : "10+";
+              return `<div class="hof-chip">🌟 <strong>${v.name}</strong> (${tier} — ${v.activities})</div>`;
+            })
+            .join("")
+        : `<p class="muted-sm">${t("emptyVolunteers")}</p>`;
+    }
+  }
+
+  function lookupBadge() {
+    const q = (document.getElementById("badgeLookupInput")?.value || "").trim().toLowerCase();
+    const box = document.getElementById("badgeLookupResult");
+    if (!box) return;
+    const found = state.volunteers.find(
+      (v) => v.code.toLowerCase() === q || v.name.toLowerCase().includes(q)
+    );
+    if (!found) {
+      box.innerHTML = `<p class="muted-sm">${t("emptyVolunteers")}</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="card" style="background:var(--surface-alt);margin-top:0.75rem">
+        <strong>${found.name}</strong> • <code>${found.code}</code> • <em>${found.role}</em>
+        <p class="muted-sm">Total: <strong>${found.activities}</strong> | Insigne: ${(found.badges || []).join(", ") || "—"}</p>
+        <p class="muted-sm">Pașaport: ${(found.history || []).join(", ") || "—"}</p>
+        <button type="button" id="downloadCertBtn" class="btn btn-gold btn-sm">📄 Diplomă PDF</button>
       </div>
     `;
-    document.getElementById("view-found-badge").onclick = () => openVolunteerBadgeModal(found);
-    document.getElementById("self-cancel-btn").onclick = async () => {
-      await cancelRegistrationById(found.id);
-      resBox.classList.add("hidden");
-    };
-  });
-
-  ["close-badge-modal", "close-badge-btn-2"].forEach((id) => {
-    document.getElementById(id).addEventListener("click", () => {
-      document.getElementById("badge-modal").classList.add("hidden");
+    document.getElementById("downloadCertBtn")?.addEventListener("click", () => {
+      const blob = generateSimplePdfBlob(
+        found.name,
+        (found.history && found.history[0]) || "Voluntariat Orizont"
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Diploma-${found.code}.pdf`;
+      a.click();
     });
-  });
+  }
 
-  document.getElementById("filter-participants-activity").addEventListener("change", renderParticipants);
+  function renderQuiz() {
+    const container = document.getElementById("volunteerQuizContainer");
+    if (!container) return;
+    const isEn = state.lang === "en";
+    const questions = isEn
+      ? [
+          {
+            q: "1. What do you enjoy most?",
+            opts: [
+              { t: "Drawing & posters", r: "Artist" },
+              { t: "Nature & park cleanup", r: "Ecologist" },
+              { t: "Team coordination", r: "Organizator" }
+            ]
+          },
+          {
+            q: "2. How do you welcome a new friend?",
+            opts: [
+              { t: "Invite them to create", r: "Artist" },
+              { t: "Show them eco-games", r: "Ecologist" },
+              { t: "Explain & encourage", r: "Spirit de Echipă" }
+            ]
+          }
+        ]
+      : [
+          {
+            q: "1. Ce îți place cel mai mult la o activitate?",
+            opts: [
+              { t: "Pictură, afișe și creație", r: "Artist" },
+              { t: "Natura, parcul și ecologia", r: "Ecologist" },
+              { t: "Coordonarea echipei și idei noi", r: "Organizator" }
+            ]
+          },
+          {
+            q: "2. Cum ajuți un coleg nou?",
+            opts: [
+              { t: "Îl implic într-un joc creativ", r: "Artist" },
+              { t: "Îi arăt cum sortăm / plantăm", r: "Ecologist" },
+              { t: "Îi explic pașii și îl încurajez", r: "Spirit de Echipă" }
+            ]
+          }
+        ];
 
-  document.getElementById("export-csv-btn").addEventListener("click", () => {
-    const headers = ["Nume", "Varsta", "Telefon", "Email", "Activitate", "Status", "Prezent", "Cod", "Data"];
-    const rows = state.participants.map((p) => [
-      p.name, p.age, p.phone, p.email, p.activity, p.status, p.present ? "DA" : "NU", p.code, p.date
-    ]);
-    const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `Participanti_Orizont_Pascani_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    showToast("Tabelul CSV a fost descărcat!");
-  });
+    container.innerHTML =
+      questions
+        .map(
+          (item, idx) => `
+      <div style="margin-bottom:0.85rem">
+        <strong>${item.q}</strong>
+        <div class="filter-pills" style="margin-top:0.4rem">
+          ${item.opts
+            .map(
+              (o) =>
+                `<button type="button" class="chip quiz-opt" data-q="${idx}" data-role="${o.r}">${o.t}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `
+        )
+        .join("") +
+      `<button type="button" id="finishQuizBtn" class="btn btn-primary btn-sm">${
+        isEn ? "See my result" : "Vezi rezultatul meu"
+      }</button>`;
 
-  document.getElementById("idea-box-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    state.ideas.unshift({
-      id: "idea-" + Date.now(),
-      author: document.getElementById("idea-author").value.trim(),
-      category: document.getElementById("idea-category").value,
-      text: document.getElementById("idea-text").value.trim()
+    const answers = {};
+    container.querySelectorAll(".quiz-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        container
+          .querySelectorAll(`.quiz-opt[data-q="${btn.dataset.q}"]`)
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        answers[btn.dataset.q] = btn.dataset.role;
+      });
     });
-    await persistState();
-    e.target.reset();
-    showToast("Mulțumim! Ideea ta a ajuns în Cutia Orizont Pașcani!");
-  });
 
-  document.getElementById("copy-address-btn").addEventListener("click", () => {
-    navigator.clipboard.writeText(state.settings.address);
-    showToast("Adresa a fost copiată!");
-  });
-
-  document.getElementById("add-campaign-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const editId = document.getElementById("campaign-edit-id").value;
-    const payload = {
-      id: editId || "camp-" + Date.now(),
-      title: document.getElementById("campaign-title").value.trim(),
-      status: document.getElementById("campaign-status").value.trim(),
-      type: document.getElementById("campaign-type").value,
-      capacity: Number(document.getElementById("campaign-capacity").value) || 0,
-      ageGroup: document.getElementById("campaign-age").value.trim(),
-      description: document.getElementById("campaign-desc").value.trim()
-    };
-    if (editId) {
-      const idx = state.campaigns.findIndex((c) => c.id === editId);
-      if (idx !== -1) state.campaigns[idx] = payload;
-    } else {
-      state.campaigns.unshift(payload);
-    }
-    await persistState();
-    e.target.reset();
-    document.getElementById("campaign-edit-id").value = "";
-    document.getElementById("cancel-campaign-edit").classList.add("hidden");
-    showToast("Campania a fost salvată!");
-  });
-
-  document.getElementById("cancel-campaign-edit").addEventListener("click", () => {
-    document.getElementById("add-campaign-form").reset();
-    document.getElementById("campaign-edit-id").value = "";
-    document.getElementById("cancel-campaign-edit").classList.add("hidden");
-  });
-
-  document.getElementById("add-workshop-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const editId = document.getElementById("workshop-edit-id").value;
-    const payload = {
-      id: editId || "atel-" + Date.now(),
-      title: document.getElementById("workshop-title").value.trim(),
-      schedule: document.getElementById("workshop-schedule").value.trim(),
-      location: document.getElementById("workshop-location").value.trim(),
-      ageGroup: document.getElementById("workshop-age").value.trim(),
-      capacity: Number(document.getElementById("workshop-capacity").value) || 20,
-      bring: document.getElementById("workshop-bring").value.trim(),
-      description: document.getElementById("workshop-desc").value.trim()
-    };
-    if (editId) {
-      const idx = state.workshops.findIndex((w) => w.id === editId);
-      if (idx !== -1) state.workshops[idx] = payload;
-    } else {
-      state.workshops.unshift(payload);
-    }
-    await persistState();
-    e.target.reset();
-    document.getElementById("workshop-edit-id").value = "";
-    document.getElementById("cancel-workshop-edit").classList.add("hidden");
-    showToast("Atelierul a fost salvat!");
-  });
-
-  document.getElementById("cancel-workshop-edit").addEventListener("click", () => {
-    document.getElementById("add-workshop-form").reset();
-    document.getElementById("workshop-edit-id").value = "";
-    document.getElementById("cancel-workshop-edit").classList.add("hidden");
-  });
-
-  document.getElementById("add-event-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    state.events.push({
-      id: "ev-" + Date.now(),
-      date: document.getElementById("event-date").value,
-      time: document.getElementById("event-time").value.trim(),
-      title: document.getElementById("event-title").value.trim(),
-      category: document.getElementById("event-category").value,
-      location: document.getElementById("event-location").value.trim(),
-      notes: document.getElementById("event-notes").value.trim()
+    document.getElementById("finishQuizBtn")?.addEventListener("click", () => {
+      const role = answers["0"] || "Spirit de Echipă";
+      const resBox = document.getElementById("volunteerQuizResult");
+      if (!resBox) return;
+      resBox.classList.remove("hidden");
+      resBox.innerHTML = `<div class="card" style="background:var(--gold-soft);color:var(--navy);margin-top:0.85rem"><strong>${
+        isEn ? "Your Volunteer Profile:" : "Profilul tău de voluntar:"
+      } ${role}!</strong></div>`;
     });
-    await persistState();
-    e.target.reset();
-    showToast("Întâlnirea a fost adăugată în Orarul Lunar!");
-  });
+  }
 
-  document.getElementById("edit-contact-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    state.settings.email = document.getElementById("cfg-email").value.trim();
-    state.settings.phone = document.getElementById("cfg-phone").value.trim();
-    state.settings.instagram = document.getElementById("cfg-ig").value.trim();
-    state.settings.facebook = document.getElementById("cfg-fb").value.trim();
-    state.settings.tiktok = document.getElementById("cfg-tt").value.trim();
-    state.settings.address = document.getElementById("cfg-address").value.trim();
-    await persistState();
-    showToast("Datele de contact au fost actualizate!");
-  });
-
-  document.getElementById("admin-login-trigger").addEventListener("click", () => {
-    if (isAdmin) {
-      document.getElementById("admin-hub-modal").classList.remove("hidden");
-    } else {
-      if (!useFirebase) {
-        document.getElementById("auth-mode-hint").textContent =
-          "Mod demonstrativ: pentru testare, configurează parola locală în firebase-config.js.";
-      }
-      document.getElementById("login-modal").classList.remove("hidden");
+  function runGlobalSearch(query) {
+    const panel = document.getElementById("searchResultsPanel");
+    const clearBtn = document.getElementById("clearSearchBtn");
+    if (!panel || !clearBtn) return;
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      panel.classList.add("hidden");
+      clearBtn.classList.add("hidden");
+      return;
     }
-  });
+    clearBtn.classList.remove("hidden");
+    const actHits = state.activities.filter((a) => a.title.toLowerCase().includes(q));
+    const photoHits = state.photos.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.event.toLowerCase().includes(q)
+    );
+    const magHits = state.magazinePages.filter((m) => m.title.toLowerCase().includes(q));
+    const volHits = state.volunteers.filter(
+      (v) => v.name.toLowerCase().includes(q) || v.code.toLowerCase().includes(q)
+    );
 
-  document.getElementById("close-login-modal").addEventListener("click", () => {
-    document.getElementById("login-modal").classList.add("hidden");
-  });
+    panel.classList.remove("hidden");
+    panel.innerHTML = `
+      <p class="muted-sm"><strong>Activități:</strong> ${actHits.map((a) => a.title).join(", ") || "—"}</p>
+      <p class="muted-sm"><strong>Poze:</strong> ${photoHits.map((p) => p.title).join(", ") || "—"}</p>
+      <p class="muted-sm"><strong>Revistă:</strong> ${magHits.map((m) => m.title).join(", ") || "—"}</p>
+      <p class="muted-sm"><strong>Voluntari:</strong> ${volHits.map((v) => `${v.name} (${v.code})`).join(", ") || "—"}</p>
+    `;
+  }
 
-  document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const email = document.getElementById("admin-email").value.trim();
-    const pass = document.getElementById("admin-password").value;
-    const errEl = document.getElementById("login-error-msg");
-    errEl.textContent = "";
-
-    if (useFirebase && auth) {
-      try {
-        await auth.signInWithEmailAndPassword(email, pass);
-        document.getElementById("login-modal").classList.add("hidden");
-        showToast("Bun venit, Administrator Orizont Pașcani!");
-      } catch (err) {
-        errEl.textContent = "Email sau parolă incorectă.";
-      }
-    } else {
-      if (window.ORIZONT_DEMO_ADMIN_PASSWORD && pass === window.ORIZONT_DEMO_ADMIN_PASSWORD) {
-        sessionStorage.setItem("orizont_local_admin", "1");
-        setAdminState(true);
-        document.getElementById("login-modal").classList.add("hidden");
-        showToast("Mod Administrator activat!");
-      } else {
-        errEl.textContent = "Parolă locală incorectă sau neconfigurată.";
+  function drawSimpleQr(canvas, text) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#091a36";
+    const size = 21;
+    const cell = Math.floor((canvas.width - 20) / size);
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const isFinder =
+          (r < 5 && c < 5) || (r < 5 && c >= size - 5) || (r >= size - 5 && c < 5);
+        const bit = isFinder
+          ? r === 0 || r === 4 || c === 0 || c === 4 || (r >= 1 && r <= 3 && c >= 1 && c <= 3)
+            ? 1
+            : 0
+          : (hash + r * 17 + c * 31) % 3 === 0
+          ? 1
+          : 0;
+        if (bit) ctx.fillRect(10 + c * cell, 10 + r * cell, cell - 1, cell - 1);
       }
     }
-  });
+  }
 
-  document.getElementById("admin-logout-btn").addEventListener("click", async () => {
-    if (useFirebase && auth) {
-      await auth.signOut();
-    } else {
-      sessionStorage.removeItem("orizont_local_admin");
-      setAdminState(false);
-    }
-    showToast("Te-ai deconectat din contul de administrator.");
-  });
-
-  document.getElementById("open-admin-panel-btn").addEventListener("click", () => {
-    document.getElementById("admin-hub-modal").classList.remove("hidden");
-  });
-
-  document.getElementById("close-admin-hub").addEventListener("click", () => {
-    document.getElementById("admin-hub-modal").classList.add("hidden");
-  });
-
-  document.getElementById("save-modules-btn").addEventListener("click", async () => {
-    state.settings.bannerEnabled = document.getElementById("toggle-banner").checked;
-    state.settings.bannerText = document.getElementById("banner-text-input").value.trim();
-    state.settings.countdownEnabled = document.getElementById("toggle-countdown").checked;
-    state.settings.ideasEnabled = document.getElementById("toggle-ideas").checked;
-    state.settings.faqEnabled = document.getElementById("toggle-faq").checked;
-    state.settings.partnersEnabled = document.getElementById("toggle-partners").checked;
-    await persistState();
-    showToast("Modulele opționale au fost actualizate!");
-  });
-
-  document.getElementById("backup-json-btn").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `Backup_Orizont_Pascani_${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    showToast("Backup-ul complet .JSON a fost descărcat!");
-  });
-
-  document.getElementById("restore-json-input").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      try {
-        const imported = JSON.parse(ev.target.result);
-        state = { ...DEFAULT_DATA, ...imported };
-        window.state = state;
-        await persistState();
-        showToast("Datele au fost restaurate cu succes!");
-      } catch {
-        showToast("Fișier backup invalid.");
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
+  function initMemoryGame() {
+    const emojis = ["☀️", "🧭", "🎨", "🌱", "🎭", "🏅"];
+    const deck = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+    const board = document.getElementById("memoryBoard");
+    if (!board) return;
+    let first = null,
+      lock = false,
+      moves = 0,
+      matches = 0;
+    document.getElementById("memoryMoves").textContent = "0";
+    document.getElementById("memoryMatches").textContent = "0";
+    board.innerHTML = deck
+      .map(
+        (sym, idx) =>
+          `<button type="button" class="memory-tile" data-idx="${idx}" data-sym="${sym}">?</button>`
+      )
+      .join("");
+    board.querySelectorAll(".memory-tile").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        if (
+          lock ||
+          tile.classList.contains("revealed") ||
+          tile.classList.contains("matched")
+        )
+          return;
+        tile.textContent = tile.dataset.sym;
+        tile.classList.add("revealed");
+        if (!first) {
+          first = tile;
+          return;
+        }
+        moves++;
+        document.getElementById("memoryMoves").textContent = String(moves);
+        if (first.dataset.sym === tile.dataset.sym) {
+          first.classList.add("matched");
+          tile.classList.add("matched");
+          matches++;
+          document.getElementById("memoryMatches").textContent = String(matches);
+          first = null;
+        } else {
+          lock = true;
+          const prev = first;
+          first = null;
+          setTimeout(() => {
+            prev.textContent = "?";
+            tile.textContent = "?";
+            prev.classList.remove("revealed");
+            tile.classList.remove("revealed");
+            lock = false;
+          }, 600);
         }
       });
-    },
-    { threshold: 0.1 }
-  );
-  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+    });
+  }
 
-  document.querySelectorAll(".stat-number").forEach((el) => {
-    const target = Number(el.dataset.target) || 0;
-    let current = 0;
-    const step = Math.max(1, Math.ceil(target / 40));
-    const timer = setInterval(() => {
-      current += step;
-      if (current >= target) {
-        el.textContent = target;
-        clearInterval(timer);
-      } else {
-        el.textContent = current;
+  function initEcoGame() {
+    const rounds = [
+      { item: "🥤 Sticlă PET curată din parc", answer: "Reciclare" },
+      { item: "🍎 Coji de măr din gustarea de tabără", answer: "Compost" },
+      { item: "🖍️ Sacoșă textilă pictată de copii", answer: "Reutilizare" },
+      { item: "📰 Ziar vechi din atelierul de revistă", answer: "Reciclare" },
+      { item: "🍂 Frunze uscate strânse la ecologizare", answer: "Compost" },
+      { item: "🫙 Borcan refolosit pentru pensule", answer: "Reutilizare" }
+    ];
+    let idx = 0,
+      score = 0;
+    const stage = document.getElementById("ecoGameStage");
+    const scoreEl = document.getElementById("ecoScore");
+    const roundEl = document.getElementById("ecoRound");
+    if (!stage || !scoreEl || !roundEl) return;
+
+    function renderRound() {
+      scoreEl.textContent = String(score);
+      roundEl.textContent = String(Math.min(idx + 1, rounds.length));
+      if (idx >= rounds.length) {
+        stage.innerHTML = `<h4>🎉 Ai terminat! Scor final: ${score} / ${rounds.length * 10} puncte de voluntar!</h4>`;
+        return;
       }
-    }, 30);
-  });
+      const cur = rounds[idx];
+      stage.innerHTML = `
+        <h4>${cur.item}</h4>
+        <div class="game-choices">
+          ${["Reciclare", "Compost", "Reutilizare"]
+            .map(
+              (opt) =>
+                `<button type="button" class="btn btn-primary eco-opt-btn" data-opt="${opt}">${opt}</button>`
+            )
+            .join("")}
+        </div>
+      `;
+      stage.querySelectorAll(".eco-opt-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (b.dataset.opt === cur.answer) {
+            score += 10;
+            showToast("+10 puncte! Alegere excelentă!");
+          } else {
+            showToast(`Răspuns corect: ${cur.answer}`);
+          }
+          idx++;
+          renderRound();
+        });
+      });
+    }
+    renderRound();
+  }
 
-  startCountdownTimer();
-  initBackend();
-});
+  function initMissionGame() {
+    const missions = [
+      {
+        title: "Misiunea 1: Pregătești un atelier de pictură pentru 15 copii.",
+        options: [
+          { label: "Pregătesc șorțuri, acuarele și apă din timp", xp: 25 },
+          { label: "Aștept să înceapă atelierul fără pregătiri", xp: 5 }
+        ]
+      },
+      {
+        title: "Misiunea 2: Un copil nou este timid la începutul jocului.",
+        options: [
+          { label: "Îi prezint echipa și îi dau un rol distractiv", xp: 30 },
+          { label: "Îl las singur până se obișnuiește", xp: 5 }
+        ]
+      },
+      {
+        title: "Misiunea 3: La finalul activității rămân materiale.",
+        options: [
+          { label: "Sortăm, curățăm și notăm în pașaportul echipei", xp: 35 },
+          { label: "Plecăm fără să strângem", xp: 0 }
+        ]
+      }
+    ];
+    let step = 0,
+      xp = 0;
+    const stage = document.getElementById("missionGameStage");
+    const xpEl = document.getElementById("missionXp");
+    if (!stage || !xpEl) return;
+
+    function renderStep() {
+      xpEl.textContent = String(xp);
+      if (step >= missions.length) {
+        const rank = xp >= 75 ? "Coordonator Junior Orizont" : "Voluntar în Formare";
+        stage.innerHTML = `<h4>🏆 Misiuni încheiate! Ai strâns ${xp} XP — Titlu: <strong>${rank}</strong></h4>`;
+        return;
+      }
+      const m = missions[step];
+      stage.innerHTML = `
+        <h4>${m.title}</h4>
+        <div class="game-choices">
+          ${m.options
+            .map(
+              (o, i) =>
+                `<button type="button" class="btn btn-gold mission-opt-btn" data-idx="${i}">${o.label} (+${o.xp} XP)</button>`
+            )
+            .join("")}
+        </div>
+      `;
+      stage.querySelectorAll(".mission-opt-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const picked = m.options[Number(b.dataset.idx)];
+          xp += picked.xp;
+          step++;
+          renderStep();
+        });
+      });
+    }
+    renderStep();
+  }
+
+  function renderAdminDashboard() {
+    const toggleGrid = document.getElementById("adminSectionsToggleGrid");
+    if (toggleGrid) {
+      toggleGrid.innerHTML = SECTION_TOGGLES.map((item) => {
+        const checked = state.visibleTables[item.key] !== false ? "checked" : "";
+        return `
+          <label class="toggle-item">
+            <input type="checkbox" data-section-toggle="${item.key}" ${checked} />
+            <span>${item.label}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    const textGrid = document.getElementById("adminTextFieldsGrid");
+    if (textGrid) {
+      textGrid.innerHTML = Object.entries(EDITABLE_FIELD_LABELS)
+        .map(
+          ([key, label]) => `
+        <label style="display:grid;gap:0.25rem;font-size:0.84rem;font-weight:600">
+          ${label}
+          <input type="text" data-admin-text-key="${key}" value="${String(
+            state.siteTexts[key] || ""
+          ).replace(/"/g, "&quot;")}" />
+        </label>
+      `
+        )
+        .join("");
+    }
+    const waInp = document.getElementById("adminWhatsappInput");
+    if (waInp) waInp.value = state.whatsappUrl || "";
+    const igInp = document.getElementById("adminInstagramUrlInput");
+    if (igInp) igInp.value = state.instagramUrl || "";
+
+    document.getElementById("adminCustomLinksList").innerHTML =
+      (state.customLinks || [])
+        .map(
+          (l, idx) => `
+        <div class="hof-chip">
+          <span>🔗 <strong>${l.label}</strong> — <a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.url}</a></span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-link="${idx}">Șterge</button>
+        </div>
+      `
+        )
+        .join("") || "<p class='muted-sm'>Niciun link suplimentar.</p>";
+
+    document.getElementById("adminCustomBadgesList").innerHTML = (state.customBadges || [])
+      .map(
+        (b, idx) => `
+      <span class="skill-badge">
+        🏅 <strong>${b}</strong>
+        <button type="button" class="btn btn-danger btn-sm" data-del-badge="${idx}">✕</button>
+      </span>
+    `
+      )
+      .join("");
+
+    document.getElementById("adminActivitiesManageList").innerHTML =
+      state.activities
+        .map(
+          (a, idx) => `
+        <div class="hof-chip">
+          <span><strong>${a.title}</strong> (${a.type}) — ${a.date} ${a.time || ""} • ${a.location}</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-act="${idx}">Șterge</button>
+        </div>
+      `
+        )
+        .join("") || "<p class='muted-sm'>Nicio activitate.</p>";
+
+    document.getElementById("adminPhotosManageList").innerHTML =
+      state.photos
+        .map(
+          (p, idx) => `
+        <div class="hof-chip">
+          <span>📸 <strong>${p.title}</strong> (${p.event} • ${p.year})</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-photo="${idx}">Șterge</button>
+        </div>
+      `
+        )
+        .join("") +
+      state.drivePhotos
+        .map(
+          (dp, idx) => `
+        <div class="hof-chip">
+          <span>☁️ Drive: <strong>${dp.title}</strong></span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-drive="${idx}">Șterge</button>
+        </div>
+      `
+        )
+        .join("");
+
+    document.getElementById("adminMagazineManageList").innerHTML = state.magazinePages
+      .map(
+        (m, idx) => `
+        <div class="hof-chip">
+          <span>📖 <strong>${m.title}</strong> (${m.author})</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-mag="${idx}">Șterge</button>
+        </div>
+      `
+      )
+      .join("");
+
+    document.getElementById("adminExpoManageList").innerHTML = state.exhibition
+      .map(
+        (ex, idx) => `
+        <div class="hof-chip">
+          <span>🎨 <strong>${ex.title}</strong> (${ex.author})</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-expo="${idx}">Șterge</button>
+        </div>
+      `
+      )
+      .join("");
+
+    document.getElementById("adminPostersManageList").innerHTML = state.posters
+      .map(
+        (po, idx) => `
+        <div class="hof-chip">
+          <span>📌 <strong>${po.title}</strong> (${po.edition})</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-poster="${idx}">Șterge</button>
+        </div>
+      `
+      )
+      .join("");
+
+    document.getElementById("adminVolunteersManageList").innerHTML = state.volunteers
+      .map(
+        (v, idx) => `
+        <div class="hof-chip">
+          <span>🏅 <strong>${v.name}</strong> (${v.code}) — ${v.activities} activități</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-vol="${idx}">Șterge</button>
+        </div>
+      `
+      )
+      .join("");
+
+    document.getElementById("adminEnrollmentsList").innerHTML =
+      state.enrollments
+        .map((e, idx) => {
+          const act = state.activities.find((a) => a.id === e.activityId);
+          return `<div class="hof-chip"><span><strong>${e.fullName}</strong> (${e.age}) • ${
+            act ? act.title : ""
+          } • ${e.contact} • <em>${e.status}</em></span><button type="button" class="btn btn-danger btn-sm" data-del-enr="${idx}">Șterge</button></div>`;
+        })
+        .join("") || "<p class='muted-sm'>Nicio înscriere.</p>";
+
+    document.getElementById("adminIdeasAndBugs").innerHTML =
+      `<div><strong>Idei (${state.ideas.length}):</strong> ${
+        state.ideas.map((i) => `${i.author}: ${i.ideaText}`).join(" | ") || "—"
+      }</div>` +
+      `<div><strong>Rapoarte (${state.bugReports.length}):</strong> ${
+        state.bugReports.map((b) => b.bugDesc).join(" | ") || "—"
+      }</div>`;
+
+    document.querySelectorAll("[data-del-link]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.customLinks.splice(Number(b.dataset.delLink), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-badge]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.customBadges.splice(Number(b.dataset.delBadge), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-act]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.activities.splice(Number(b.dataset.delAct), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-photo]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.photos.splice(Number(b.dataset.delPhoto), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-drive]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.drivePhotos.splice(Number(b.dataset.delDrive), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-mag]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.magazinePages.splice(Number(b.dataset.delMag), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-expo]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.exhibition.splice(Number(b.dataset.delExpo), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-poster]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.posters.splice(Number(b.dataset.delPoster), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-vol]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.volunteers.splice(Number(b.dataset.delVol), 1);
+        refreshAll();
+      })
+    );
+    document.querySelectorAll("[data-del-enr]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.enrollments.splice(Number(b.dataset.delEnr), 1);
+        refreshAll();
+      })
+    );
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function extractDriveFileId(url) {
+    const m =
+      String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+      String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : null;
+  }
+
+  function refreshAll() {
+    saveState();
+    applyEditableTextsLinksAndLanguage();
+    renderActivities();
+    renderCalendar();
+    populateAlbumFilters();
+    renderGallery();
+    renderMagazineAndArchives();
+    renderVolunteersSection();
+    renderQuiz();
+    if (state.adminLoggedIn) renderAdminDashboard();
+  }
+
+  function exportEnrollmentsCsv() {
+    const rows = [["Nume", "Varsta", "Contact", "Activitate", "Status"]];
+    state.enrollments.forEach((e) => {
+      const act = state.activities.find((a) => a.id === e.activityId);
+      rows.push([e.fullName, e.age, e.contact, act ? act.title : e.activityId, e.status]);
+    });
+    const csv =
+      "\uFEFF" +
+      rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    a.download = "inscrieri-orizont-pascani.csv";
+    a.click();
+  }
+
+  function syncAdminView() {
+    document.getElementById("adminLoginBox")?.classList.toggle("hidden", state.adminLoggedIn);
+    document.getElementById("adminDashboardBox")?.classList.toggle("hidden", !state.adminLoggedIn);
+    if (state.adminLoggedIn) renderAdminDashboard();
+  }
+
+  function openDrawer() {
+    document.getElementById("sideDrawer")?.classList.add("open");
+    document.getElementById("drawerBackdrop")?.classList.remove("hidden");
+  }
+
+  function closeDrawer() {
+    document.getElementById("sideDrawer")?.classList.remove("open");
+    document.getElementById("drawerBackdrop")?.classList.add("hidden");
+  }
+
+  function initScrollReveal() {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) en.target.classList.add("visible");
+        });
+      },
+      { threshold: 0.08 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+  }
+
+  function bindEvents() {
+    document.getElementById("sidebarToggleBtn")?.addEventListener("click", openDrawer);
+    document.getElementById("closeDrawerBtn")?.addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop")?.addEventListener("click", closeDrawer);
+
+    document.querySelectorAll("[data-switch-view]").forEach((el) => {
+      el.addEventListener("click", () => {
+        switchView(el.dataset.switchView);
+        closeDrawer();
+      });
+    });
+
+    document.querySelectorAll("[data-view-target='home']").forEach((el) => {
+      el.addEventListener("click", () => {
+        switchView("home");
+        closeDrawer();
+      });
+    });
+
+    document.getElementById("quickAdminPhotoBtn")?.addEventListener("click", () => {
+      document.getElementById("adminModal")?.classList.remove("hidden");
+      syncAdminView();
+      if (state.adminLoggedIn) {
+        document.querySelector("[data-admin-tab='tabPhotos']")?.click();
+      }
+    });
+
+    document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+      state.theme = state.theme === "light" ? "dark" : "light";
+      applyThemeAndA11y();
+    });
+
+    document.getElementById("a11yToggleBtn")?.addEventListener("click", () => {
+      state.fontScale = state.fontScale === "normal" ? "large" : "normal";
+      applyThemeAndA11y();
+    });
+
+    document.getElementById("langToggleBtn")?.addEventListener("click", () => {
+      state.lang = state.lang === "ro" ? "en" : "ro";
+      refreshAll();
+    });
+
+    document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+
+    document.getElementById("globalSearchInput")?.addEventListener("input", (e) => {
+      runGlobalSearch(e.target.value);
+    });
+    document.getElementById("clearSearchBtn")?.addEventListener("click", () => {
+      const inp = document.getElementById("globalSearchInput");
+      if (inp) inp.value = "";
+      runGlobalSearch("");
+    });
+
+    document.querySelectorAll("#activityFilterPills .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#activityFilterPills .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        renderActivities(chip.dataset.filter);
+      });
+    });
+
+    document.getElementById("prevMonthBtn")?.addEventListener("click", () => {
+      calDate = new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    document.getElementById("nextMonthBtn")?.addEventListener("click", () => {
+      calDate = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    document.getElementById("albumEventFilter")?.addEventListener("change", renderGallery);
+    document.getElementById("albumYearFilter")?.addEventListener("change", renderGallery);
+    document.getElementById("downloadAlbumZipBtn")?.addEventListener("click", downloadAlbumZip);
+    document.getElementById("startSlideshowBtn")?.addEventListener("click", openSlideshow);
+
+    document.getElementById("toggleSlideshowPlayBtn")?.addEventListener("click", (e) => {
+      slideshowPaused = !slideshowPaused;
+      e.target.textContent = slideshowPaused ? "▶ Continuă" : "⏸ Pauză";
+    });
+    document.getElementById("closeSlideshowBtn")?.addEventListener("click", () => {
+      clearInterval(slideshowTimer);
+      document.getElementById("slideshowModal")?.classList.add("hidden");
+    });
+
+    document.getElementById("openFlipbookModalBtn")?.addEventListener("click", () => {
+      flipbookPageIndex = 0;
+      renderFlipbookPage();
+      document.getElementById("flipbookModal")?.classList.remove("hidden");
+    });
+    document.getElementById("prevPageBtn")?.addEventListener("click", () => {
+      flipbookPageIndex = Math.max(0, flipbookPageIndex - 1);
+      renderFlipbookPage();
+    });
+    document.getElementById("nextPageBtn")?.addEventListener("click", () => {
+      flipbookPageIndex++;
+      renderFlipbookPage();
+    });
+
+    document.getElementById("badgeLookupBtn")?.addEventListener("click", lookupBadge);
+
+    document.getElementById("enrollmentForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const code = "ORZ-" + Math.floor(100 + Math.random() * 900);
+      const entry = {
+        id: "enr-" + Date.now(),
+        code,
+        fullName: String(fd.get("fullName") || "").trim(),
+        age: Number(fd.get("age")),
+        contact: String(fd.get("contact") || "").trim(),
+        activityId: String(fd.get("activityId") || ""),
+        status: "Confirmat"
+      };
+      state.enrollments.push(entry);
+      saveState();
+      const preview = document.getElementById("latestBadgePreview");
+      if (preview) {
+        preview.classList.remove("hidden");
+        preview.innerHTML = `<div class="card" style="background:var(--gold-soft);color:var(--navy);margin-top:0.85rem">✅ Înscriere confirmată pentru <strong>${entry.fullName}</strong>! Cod Ecuson: <strong>${code}</strong></div>`;
+      }
+      e.target.reset();
+      refreshAll();
+      showToast("Înscriere înregistrată!");
+    });
+
+    document.getElementById("absenceForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const ident = String(fd.get("identifier") || "").trim().toLowerCase();
+      const actId = String(fd.get("activityId") || "");
+      const found = state.enrollments.find(
+        (en) =>
+          (en.fullName.toLowerCase().includes(ident) || en.code.toLowerCase() === ident) &&
+          (!actId || en.activityId === actId)
+      );
+      if (found) found.status = "Absent";
+      saveState();
+      const msg = document.getElementById("absenceStatusMsg");
+      if (msg) msg.textContent = "Absența a fost înregistrată.";
+      e.target.reset();
+      refreshAll();
+    });
+
+    document.getElementById("ideaForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.ideas.push({
+        author: String(fd.get("author") || "Anonim").trim(),
+        ideaText: String(fd.get("ideaText") || "").trim()
+      });
+      saveState();
+      const fb = document.getElementById("ideaFeedback");
+      if (fb) fb.textContent = "Mulțumim! Ideea a ajuns în panoul coordonatorilor.";
+      e.target.reset();
+    });
+
+    document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.newsletterSubscribers.push(String(fd.get("email") || "").trim());
+      saveState();
+      const fb = document.getElementById("newsletterFeedback");
+      if (fb) fb.textContent = "Te-ai abonat cu succes la newsletter!";
+      e.target.reset();
+    });
+
+    const openQrModal = () => {
+      const shareInp = document.getElementById("shareUrlInput");
+      if (shareInp) shareInp.value = window.location.href;
+      drawSimpleQr(document.getElementById("qrCanvas"), window.location.href);
+      document.getElementById("qrModal")?.classList.remove("hidden");
+    };
+    document.getElementById("openShareQrBtn")?.addEventListener("click", openQrModal);
+    document.getElementById("linktreeQrBtn")?.addEventListener("click", openQrModal);
+    document.getElementById("copyShareUrlBtn")?.addEventListener("click", async () => {
+      await navigator.clipboard?.writeText(window.location.href).catch(() => {});
+      showToast("Link copiat!");
+    });
+
+    const openPrivacy = () => {
+      closeDrawer();
+      document.getElementById("privacyModal")?.classList.remove("hidden");
+    };
+    document.getElementById("openPrivacyModalBtn")?.addEventListener("click", openPrivacy);
+    document.getElementById("footerPrivacyBtn")?.addEventListener("click", openPrivacy);
+    document.getElementById("drawerOpenPrivacyBtn")?.addEventListener("click", openPrivacy);
+
+    const openBug = () => {
+      closeDrawer();
+      document.getElementById("bugModal")?.classList.remove("hidden");
+    };
+    document.getElementById("openBugModalBtn")?.addEventListener("click", openBug);
+    document.getElementById("footerBugBtn")?.addEventListener("click", openBug);
+    document.getElementById("drawerOpenBugBtn")?.addEventListener("click", openBug);
+
+    document.getElementById("bugReportForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.bugReports.push({ bugDesc: String(fd.get("bugDesc") || "").trim() });
+      saveState();
+      const fb = document.getElementById("bugReportFeedback");
+      if (fb) fb.textContent = "Raport trimis către echipa tehnică!";
+      e.target.reset();
+    });
+
+    const openMemory = () => {
+      closeDrawer();
+      initMemoryGame();
+      document.getElementById("memoryModal")?.classList.remove("hidden");
+    };
+    document.getElementById("footerMemoryBtn")?.addEventListener("click", openMemory);
+    document.getElementById("drawerOpenMemoryBtn")?.addEventListener("click", openMemory);
+    document.getElementById("restartMemoryBtn")?.addEventListener("click", initMemoryGame);
+
+    const openEcoGame = () => {
+      closeDrawer();
+      initEcoGame();
+      document.getElementById("ecoGameModal")?.classList.remove("hidden");
+    };
+    document.getElementById("footerEcoGameBtn")?.addEventListener("click", openEcoGame);
+    document.getElementById("drawerOpenEcoGameBtn")?.addEventListener("click", openEcoGame);
+    document.getElementById("restartEcoGameBtn")?.addEventListener("click", initEcoGame);
+
+    const openMissionGame = () => {
+      closeDrawer();
+      initMissionGame();
+      document.getElementById("missionGameModal")?.classList.remove("hidden");
+    };
+    document.getElementById("footerMissionGameBtn")?.addEventListener("click", openMissionGame);
+    document.getElementById("drawerOpenMissionGameBtn")?.addEventListener("click", openMissionGame);
+    document.getElementById("restartMissionGameBtn")?.addEventListener("click", initMissionGame);
+
+    document.getElementById("nextQuoteBtn")?.addEventListener("click", () => {
+      const list = DAILY_QUOTES[state.lang] || DAILY_QUOTES.ro;
+      const pick = list[Math.floor(Math.random() * list.length)];
+      document.getElementById("dailyQuoteText").textContent = `„${pick.text}”`;
+      document.getElementById("dailyQuoteAuthor").textContent = `— ${pick.author}`;
+    });
+    document.getElementById("copyQuoteBtn")?.addEventListener("click", async () => {
+      const txt = document.getElementById("dailyQuoteText")?.textContent || "";
+      await navigator.clipboard?.writeText(txt).catch(() => {});
+      showToast("Citat copiat!");
+    });
+
+    document.getElementById("enablePushBtn")?.addEventListener("click", async () => {
+      if (!("Notification" in window)) return showToast("Browserul nu suportă notificări.");
+      const perm = await Notification.requestPermission();
+      showToast(perm === "granted" ? "Notificări activate!" : "Permisiune refuzată.");
+    });
+
+    document.querySelectorAll(".close-modal").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close)?.classList.add("hidden");
+      });
+    });
+
+    // ADMIN EVENTS
+    document.getElementById("openAdminBtn")?.addEventListener("click", () => {
+      document.getElementById("adminModal")?.classList.remove("hidden");
+      syncAdminView();
+    });
+
+    document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = (document.getElementById("adminEmail")?.value || "").trim().toLowerCase();
+      const pass = document.getElementById("adminPassword")?.value || "";
+      if (email === "admin@orizontpascani.ro" && pass === "@@orizont2026AdmiN210001") {
+        state.adminLoggedIn = true;
+        saveState();
+        syncAdminView();
+        showToast("Autentificat în Panoul Admin!");
+      } else {
+        showToast("Email sau parolă incorectă.");
+      }
+    });
+
+    document.getElementById("adminLogoutBtn")?.addEventListener("click", () => {
+      state.adminLoggedIn = false;
+      saveState();
+      syncAdminView();
+    });
+
+    document.querySelectorAll("#adminTabsBar .chip").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        document.querySelectorAll("#adminTabsBar .chip").forEach((c) => c.classList.remove("active"));
+        tabBtn.classList.add("active");
+        document.querySelectorAll(".admin-tab-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(tabBtn.dataset.adminTab)?.classList.remove("hidden");
+      });
+    });
+
+    document.getElementById("saveSectionsVisibilityBtn")?.addEventListener("click", () => {
+      document.querySelectorAll("[data-section-toggle]").forEach((cb) => {
+        state.visibleTables[cb.dataset.sectionToggle] = cb.checked;
+      });
+      refreshAll();
+      showToast("Tabelele și secțiunile au fost actualizate!");
+    });
+
+    document.getElementById("saveSiteTextsBtn")?.addEventListener("click", () => {
+      document.querySelectorAll("[data-admin-text-key]").forEach((inp) => {
+        state.siteTexts[inp.dataset.adminTextKey] = inp.value;
+      });
+      const wa = document.getElementById("adminWhatsappInput")?.value.trim();
+      const ig = document.getElementById("adminInstagramUrlInput")?.value.trim();
+      if (wa) state.whatsappUrl = wa;
+      if (ig) state.instagramUrl = ig;
+      refreshAll();
+      showToast("Toate textele și linkurile au fost salvate!");
+    });
+
+    document.getElementById("addCustomLinkForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.customLinks.push({
+        label: String(fd.get("label") || "").trim(),
+        url: String(fd.get("url") || "").trim()
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Link direct adăugat!");
+    });
+
+    document.getElementById("addCustomBadgeForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("customBadgeNameInput");
+      const name = String(inp?.value || "").trim();
+      if (!name) return;
+      if (!state.customBadges.includes(name)) state.customBadges.push(name);
+      inp.value = "";
+      refreshAll();
+      showToast("Insignă nouă creată!");
+    });
+
+    document.getElementById("addActivityForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.activities.push({
+        id: "act-" + Date.now(),
+        title: String(fd.get("title") || "").trim(),
+        type: String(fd.get("type") || "Atelier"),
+        date: String(fd.get("date") || ""),
+        time: String(fd.get("time") || ""),
+        spots: Number(fd.get("spots") || 25),
+        location: String(fd.get("location") || "Pașcani"),
+        description: String(fd.get("description") || "")
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Activitate adăugată în site și orar!");
+    });
+
+    document.getElementById("addPhotoForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = String(fd.get("title") || "Fotografie Orizont").trim();
+      const event = String(fd.get("event") || "General").trim();
+      const year = String(fd.get("year") || "2026").trim();
+      const url = String(fd.get("url") || "").trim();
+      const files = document.getElementById("photoFileUploadInput")?.files;
+
+      if (url) {
+        state.photos.push({
+          id: "ph-" + Date.now(),
+          title,
+          event,
+          year,
+          url,
+          reactions: { heart: 0, clap: 0, smile: 0 }
+        });
+      }
+      if (files && files.length) {
+        for (const f of files) {
+          const dataUrl = await fileToDataUrl(f);
+          state.photos.push({
+            id: "ph-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+            title: title || f.name,
+            event,
+            year,
+            url: dataUrl,
+            reactions: { heart: 0, clap: 0, smile: 0 }
+          });
+        }
+      }
+      e.target.reset();
+      refreshAll();
+      showToast("Pozele au fost adăugate în colajul foto!");
+    });
+
+    document.getElementById("addDrivePhotoForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = String(fd.get("title") || "Google Drive Photo").trim();
+      const driveUrl = String(fd.get("driveUrl") || "").trim();
+      const id = extractDriveFileId(driveUrl);
+      state.drivePhotos.push({
+        id: "drv-" + Date.now(),
+        title,
+        viewUrl: driveUrl,
+        thumbUrl: id
+          ? `https://drive.google.com/thumbnail?id=${id}&sz=w1000`
+          : driveUrl
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Poză conectată în Tabloul Google Drive!");
+    });
+
+    document.getElementById("addMagazineForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      let pdfUrl = String(fd.get("pdfUrl") || "").trim();
+      const pdfFile = document.getElementById("magazinePdfFileInput")?.files?.[0];
+      if (pdfFile) pdfUrl = await fileToDataUrl(pdfFile);
+      state.magazinePages.push({
+        title: String(fd.get("title") || "").trim(),
+        author: String(fd.get("author") || "").trim(),
+        body: String(fd.get("body") || "").trim(),
+        pdfUrl
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Articol / PDF adăugat în Revistă!");
+    });
+
+    document.getElementById("addExpoForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      let img = String(fd.get("img") || "").trim();
+      const file = document.getElementById("expoFileInput")?.files?.[0];
+      if (file) img = await fileToDataUrl(file);
+      state.exhibition.push({
+        title: String(fd.get("title") || "").trim(),
+        author: String(fd.get("author") || "").trim(),
+        workshop: String(fd.get("workshop") || "").trim(),
+        img
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Lucrare adăugată în Expoziție!");
+    });
+
+    document.getElementById("addPosterForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      let img = String(fd.get("img") || "").trim();
+      const file = document.getElementById("posterFileInput")?.files?.[0];
+      if (file) img = await fileToDataUrl(file);
+      state.posters.push({
+        title: String(fd.get("title") || "").trim(),
+        edition: String(fd.get("edition") || "").trim(),
+        img
+      });
+      e.target.reset();
+      refreshAll();
+      showToast("Afiș adăugat în Arhivă!");
+    });
+
+    document.getElementById("addVolunteerForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const code = String(fd.get("code") || "").trim();
+      const vol = {
+        code,
+        name: String(fd.get("name") || "").trim(),
+        role: String(fd.get("role") || "Voluntar").trim(),
+        activities: Number(fd.get("activities") || 1),
+        monthCount: Number(fd.get("monthCount") || 1),
+        badges: String(fd.get("badges") || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        history: String(fd.get("history") || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      };
+      const existingIdx = state.volunteers.findIndex(
+        (v) => v.code.toLowerCase() === code.toLowerCase()
+      );
+      if (existingIdx >= 0) state.volunteers[existingIdx] = vol;
+      else state.volunteers.push(vol);
+      e.target.reset();
+      refreshAll();
+      showToast("Voluntar salvat!");
+    });
+
+    document.getElementById("exportEnrollmentsCsvBtn")?.addEventListener("click", exportEnrollmentsCsv);
+
+    document.getElementById("backupJsonBtn")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Orizont_Pascani_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+
+    document.getElementById("restoreJsonInput")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result));
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            visibleTables: { ...DEFAULT_STATE.visibleTables, ...(parsed.visibleTables || {}) },
+            siteTexts: { ...DEFAULT_STATE.siteTexts, ...(parsed.siteTexts || {}) }
+          };
+          refreshAll();
+          showToast("Backup restaurat cu succes!");
+        } catch {
+          showToast("Fișier JSON invalid.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("resetAllDataBtn")?.addEventListener("click", () => {
+      if (!confirm("Resetezi toate datele la starea inițială?")) return;
+      state = structuredClone(DEFAULT_STATE);
+      state.adminLoggedIn = true;
+      refreshAll();
+      showToast("Date resetate.");
+    });
+
+    document.getElementById("backToTopBtn")?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    window.addEventListener("scroll", () => {
+      const bar = document.getElementById("readingProgress");
+      if (!bar) return;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = h > 0 ? `${(window.scrollY / h) * 100}%` : "0%";
+    });
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      document.getElementById("installPwaBtn")?.classList.remove("hidden");
+    });
+
+    document.getElementById("installPwaBtn")?.addEventListener("click", async () => {
+      if (!deferredPwaPrompt) return;
+      deferredPwaPrompt.prompt();
+      deferredPwaPrompt = null;
+      document.getElementById("installPwaBtn")?.classList.add("hidden");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const yearEl = document.getElementById("yearSpan");
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+    applyThemeAndA11y();
+    initScrollReveal();
+    bindEvents();
+    refreshAll();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  });
+})();
