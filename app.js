@@ -16,7 +16,7 @@
     { key: "badgeChecker", label: "Card Verificator Ecuson & Pașaport" },
     { key: "leaderboard", label: "Card Clasamentul Voluntarilor Lunii" },
     { key: "badgesBox", label: "Card Sistem de Insigne (Badges)" },
-    { key: "hofBox", label: "Card Peretele Onorii (Hall of Fame)" },
+    { key: "hofBox", label: "Card Peretele Onoarei (Hall of Fame)" },
     { key: "quiz", label: "Secțiunea Quiz Voluntar" },
     { key: "enrollBox", label: "Tabel / Formular Înscrieri" },
     { key: "absenceBox", label: "Tabel / Formular Anunță Absență" },
@@ -215,7 +215,7 @@
       verifyBtn: "Verifică",
       leaderboardTitle: "🏆 Clasamentul Voluntarilor Lunii",
       badgesTitle: "🎖️ Sistem de Insigne (Badges)",
-      hofTitle: "🌟 Peretele Onorii (Hall of Fame: 10 / 20 / 50+ activități)",
+      hofTitle: "🌟 Peretele Onoarei (Hall of Fame: 10 / 20 / 50+ activități)",
       quizTitle: "✨ Quiz: Ce tip de voluntar ești?",
       quizSub: "Răspunde la întrebările de mai jos și descoperă rolul tău în Orizont Pașcani.",
       enrollTitle: "✍️ Înscriere la Atelier / Campanie",
@@ -1940,7 +1940,7 @@
       e.preventDefault();
       const email = (document.getElementById("adminEmail")?.value || "").trim().toLowerCase();
       const pass = document.getElementById("adminPassword")?.value || "";
-      if (email === "admin@orizontpascani.ro" && pass === "@@orizont2026AdmiN210001") {
+      if (email === "admin@orizontpascani.ro" && pass === "@orizont2026AdmiN") {
         state.adminLoggedIn = true;
         saveState();
         syncAdminView();
